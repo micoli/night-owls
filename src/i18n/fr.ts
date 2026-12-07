@@ -5,6 +5,7 @@ export const fr = {
   tagline: "Une lampe, des murs, et quelqu'un qui te cherche.",
   language: 'Langue',
   nickname: 'Pseudo',
+  newName: 'Nouveau pseudo',
   createGame: 'Créer une partie',
   or: 'ou',
   gameCode: 'Code de partie',

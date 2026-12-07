@@ -6,19 +6,11 @@ import { BatteryGauge } from './BatteryGauge'
 interface Props {
   snapshot: Snapshot | null
   code: string
-  onQuit?: () => void
 }
 
-export const Hud = ({ snapshot, code, onQuit }: Props) => {
+export const Hud = ({ snapshot, code }: Props) => {
   const { t } = useI18n()
-  if (!snapshot) {
-    return (
-      <div className="hud">
-        <span>{t.connecting(code)}</span>
-        {onQuit && <button onClick={onQuit}>{t.quit}</button>}
-      </div>
-    )
-  }
+  if (!snapshot) return <div className="hud">{t.connecting(code)}</div>
 
   const self = snapshot.roster.find((p) => p.id === snapshot.selfId)
   const hiders = snapshot.roster.filter((p) => p.role === 'hider' && !p.escaped && !p.sittingOut).length
@@ -42,7 +34,6 @@ export const Hud = ({ snapshot, code, onQuit }: Props) => {
         </span>
       )}
       {snapshot.phase === 'lobby' && <span>{t.waitingStart(snapshot.roster.length)}</span>}
-      {onQuit && <button onClick={onQuit}>{t.quit}</button>}
     </div>
   )
 }

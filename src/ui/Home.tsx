@@ -3,7 +3,7 @@ import { useState, type FormEvent, type PointerEvent } from 'react'
 import type { Role } from '../shared/types'
 import { HowToPlay } from './HowToPlay'
 import { LanguageSwitch } from './LanguageSwitch'
-import { loadPlayerName, savePlayerName } from './playerName'
+import { createPlayerName, loadPlayerName, savePlayerName } from './playerName'
 import './home.css'
 
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
@@ -56,10 +56,21 @@ export const Home = ({ onSolo, onCreate, onJoin }: Props) => {
       </header>
 
       <section className="home-card">
-        <label>
-          {t.nickname}
-          <input value={name} placeholder={savedName} maxLength={NAME_LENGTH} onChange={(e) => rename(e.target.value)} />
-        </label>
+        <div className="home-name">
+          <label htmlFor="nickname">{t.nickname}</label>
+          <div>
+            <input
+              id="nickname"
+              value={name}
+              placeholder={savedName}
+              maxLength={NAME_LENGTH}
+              onChange={(e) => rename(e.target.value)}
+            />
+            <button aria-label={t.newName} title={t.newName} onClick={() => rename(createPlayerName())}>
+              ↻
+            </button>
+          </div>
+        </div>
         <button className="start-button" onClick={() => onCreate(playerName, createCode())}>
           ▶ {t.createGame}
         </button>

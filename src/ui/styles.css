@@ -9,6 +9,10 @@ a { color: #9fc4ff; }
 .debug .screen.active { border-color: #ffd866; }
 .viewport { position: absolute; inset: 0; overflow: hidden; }
 .minimap { position: absolute; top: 8px; right: 8px; width: min(144px, 35%); background: #000a; border-radius: 6px; pointer-events: none; }
+.quit-button { position: absolute; z-index: 1; top: 10px; right: 10px; padding: 7px 14px; cursor: pointer; font-size: 13px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: #ffb4ac; background: #1a0c0ecc; border: 1px solid #ff554488; border-radius: 999px; transition: background 0.1s, color 0.1s; }
+.quit-button:hover { color: #fff; background: #ff5544; }
+.quit-button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.quit-button ~ .minimap { top: 50px; }
 .hud { position: absolute; top: 8px; left: 8px; max-width: calc(100% - min(144px, 35%) - 24px); display: flex; flex-wrap: wrap; gap: 12px; align-items: center; padding: 6px 10px; background: #000a; border-radius: 6px; font-size: 13px; }
 .countdown { position: absolute; inset: 0; display: grid; place-items: center; font-size: 96px; font-weight: 700; color: #ffd866; text-shadow: 0 0 24px #000; pointer-events: none; }
 .notices .stun-notice { color: #ffd866; white-space: nowrap; }

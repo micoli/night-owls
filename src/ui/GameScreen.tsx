@@ -9,6 +9,7 @@ import { GameNotFound } from './GameNotFound'
 import { Hud } from './Hud'
 import { MiniMap } from './MiniMap'
 import { Notices } from './Notices'
+import { QuitButton } from './QuitButton'
 import { ReadyCheck } from './ReadyCheck'
 import { ResultScreen } from './ResultScreen'
 import { StartButton } from './StartButton'
@@ -67,12 +68,13 @@ export const GameScreen = ({ session, code, active, daylight = false, onQuit, on
         ref={containerRef}
         onPointerEnter={onFocus}
       />
+      {onQuit && <QuitButton onQuit={onQuit} />}
       {snapshot && <MiniMap snapshot={snapshot} />}
       {!!snapshot?.countdown && <Countdown seconds={snapshot.countdown} />}
       {exposure > 0 && <ExposureGauge exposure={exposure} />}
       <div className={`role-frame ${role}`} />
       {snapshot && <Notices snapshot={snapshot} />}
-      <Hud snapshot={snapshot} code={code} onQuit={onQuit} />
+      <Hud snapshot={snapshot} code={code} />
       {!snapshot && onHost && <GameNotFound code={code} onCreate={onHost} onBack={onQuit} />}
       {snapshot?.readyCheck && (
         <ReadyCheck {...snapshot.readyCheck} onAccept={() => session.accept()} />

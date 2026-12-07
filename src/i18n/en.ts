@@ -7,6 +7,7 @@ export const en: Messages = {
   tagline: 'A flashlight, some walls, and someone looking for you.',
   language: 'Language',
   nickname: 'Nickname',
+  newName: 'New nickname',
   createGame: 'Create a game',
   or: 'or',
   gameCode: 'Game code',

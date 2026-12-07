@@ -53,9 +53,13 @@ function pickFrom(words: readonly string[], unitValue: number): string {
   return words[Math.floor(unitValue * words.length)] ?? '';
 }
 
-// Format: "adjective noun" (ex: playful fox)
+function capitalize(word: string): string {
+  return word.charAt(0).toUpperCase() + word.slice(1);
+}
+
+// Format: "Adjective Noun" (ex: Playful Fox)
 export function generateName(entropy: number): string {
   const first = nextRandom(entropy >>> 0);
   const second = nextRandom(first.rngState);
-  return `${pickFrom(ADJECTIVES, first.value)} ${pickFrom(NOUNS, second.value)}`;
+  return `${capitalize(pickFrom(ADJECTIVES, first.value))} ${capitalize(pickFrom(NOUNS, second.value))}`;
 }
