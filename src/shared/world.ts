@@ -52,9 +52,10 @@ export class World {
   }
 
   // Players who do not accept in time sit the round out, so nobody can hold the others back.
-  requestStart(hostId: string): void {
+  requestStart(requesterId: string): void {
     if (this.readyCheck || this.phase === 'playing' || this.players.size < 2) return
-    this.readyCheck = { secondsLeft: config.READY_CHECK_SECONDS, accepted: new Set([hostId]) }
+    if (!this.players.has(requesterId)) return
+    this.readyCheck = { secondsLeft: config.READY_CHECK_SECONDS, accepted: new Set([requesterId]) }
   }
 
   accept(id: string): void {

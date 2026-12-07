@@ -9,7 +9,6 @@ const TICK_MS = 1000 / 30
 const MAX_STEP_SECONDS = 0.1
 
 export class HostSession implements Session {
-  readonly isHost = true
   readonly world = new World()
   private readonly guests = new Set<string>()
   private readonly listeners = new Set<(snapshot: Snapshot) => void>()
@@ -29,6 +28,7 @@ export class HostSession implements Session {
       },
       message: (message, from) => {
         if (message.type === 'input') return this.world.setInput(from, message.input)
+        if (message.type === 'start') return this.world.requestStart(from)
         if (message.type === 'accept') return this.world.accept(from)
         if (message.type !== 'join') return
         this.world.add(from, message.name)

@@ -7,7 +7,8 @@ const isTextField = (target: EventTarget | null): boolean =>
 window.addEventListener('keydown', (event) => {
   if (isTextField(event.target)) return
   pressed.add(event.code)
-  if (event.code !== 'Space') return
+  // Outside a game, Space keeps activating the focused control.
+  if (event.code !== 'Space' || toggleListeners.size === 0) return
   // Otherwise a focused button or checkbox would consume the key.
   event.preventDefault()
   if (document.activeElement instanceof HTMLElement) document.activeElement.blur()

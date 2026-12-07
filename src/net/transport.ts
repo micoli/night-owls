@@ -4,6 +4,7 @@ export type Message =
   | { type: 'host' }
   | { type: 'join'; name: string }
   | { type: 'input'; input: Input }
+  | { type: 'start' }
   | { type: 'accept' }
   | { type: 'snapshot'; snapshot: Snapshot }
 

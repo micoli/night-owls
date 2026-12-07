@@ -9,13 +9,14 @@ import { PlayerMesh } from './playerMesh'
 const VIEW_SIZE = 11
 const OVERVIEW_SIZE = 20
 const OVERVIEW_WIDTH = 25
+const NIGHT_AMBIENT = 0.08
 const CAMERA_OFFSET = new THREE.Vector3(14, 14, 14)
 
 export class GameRenderer {
   private readonly renderer = new THREE.WebGLRenderer({ antialias: true })
   private readonly scene = new THREE.Scene()
   private readonly camera = new THREE.OrthographicCamera()
-  private readonly ambient = new THREE.AmbientLight(0x8899ff, 0.12)
+  private readonly ambient = new THREE.AmbientLight(0x8899ff, NIGHT_AMBIENT)
   private readonly sun = new THREE.DirectionalLight(0xffffff, 0)
   private daylight = false
   private readonly meshes = new Map<string, PlayerMesh>()
@@ -44,7 +45,7 @@ export class GameRenderer {
 
   setDaylight(enabled: boolean): void {
     this.daylight = enabled
-    this.ambient.intensity = enabled ? 0.8 : 0.12
+    this.ambient.intensity = enabled ? 0.8 : NIGHT_AMBIENT
     this.sun.intensity = enabled ? 2 : 0
     this.resize()
   }

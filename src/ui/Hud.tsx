@@ -1,8 +1,7 @@
+import { useI18n } from '../i18n/language'
 import { FUSES_TO_OPEN_EXIT } from '../shared/config'
 import type { Snapshot } from '../shared/types'
 import { BatteryGauge } from './BatteryGauge'
-
-const ROLE_LABELS = { seeker: 'Chercheur', hider: 'Caché' }
 
 interface Props {
   snapshot: Snapshot | null
@@ -11,7 +10,8 @@ interface Props {
 }
 
 export const Hud = ({ snapshot, code, onQuit }: Props) => {
-  if (!snapshot) return <div className="hud">Connexion à la partie {code}…</div>
+  const { t } = useI18n()
+  if (!snapshot) return <div className="hud">{t.connecting(code)}</div>
 
   const self = snapshot.roster.find((p) => p.id === snapshot.selfId)
   const hiders = snapshot.roster.filter((p) => p.role === 'hider' && !p.escaped && !p.sittingOut).length
@@ -23,17 +23,19 @@ export const Hud = ({ snapshot, code, onQuit }: Props) => {
     <div className="hud">
       <strong>{code}</strong>
       <span>
-        {self?.name} : {self && (self.sittingOut ? 'Spectateur' : ROLE_LABELS[self.role])}
+        {self?.name} : {self && (self.sittingOut ? t.spectator : t[self.role])}
       </span>
       <BatteryGauge level={battery} />
       {snapshot.phase === 'playing' && (
         <span>
-          {Math.ceil(snapshot.timeLeft)} s · {hiders} caché(s) ·{' '}
-          {snapshot.exitOpen && self?.role === 'hider' ? 'SORTIE OUVERTE' : `Fusibles ${Math.min(fuses, FUSES_TO_OPEN_EXIT)}/${FUSES_TO_OPEN_EXIT}`}
+          {Math.ceil(snapshot.timeLeft)} s · {t.hidersLeft(hiders)} ·{' '}
+          {snapshot.exitOpen && self?.role === 'hider'
+            ? t.exitOpen
+            : t.fuses(Math.min(fuses, FUSES_TO_OPEN_EXIT), FUSES_TO_OPEN_EXIT)}
         </span>
       )}
-      {snapshot.phase === 'lobby' && <span>{snapshot.roster.length} joueur(s) · En attente du lancement</span>}
-      {onQuit && <button onClick={onQuit}>Quitter</button>}
+      {snapshot.phase === 'lobby' && <span>{t.waitingStart(snapshot.roster.length)}</span>}
+      {onQuit && <button onClick={onQuit}>{t.quit}</button>}
     </div>
   )
 }

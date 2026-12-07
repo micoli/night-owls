@@ -3,7 +3,6 @@ import type { Session } from './session'
 import type { Transport } from './transport'
 
 export class GuestSession implements Session {
-  readonly isHost = false
   private hostId: string | null = null
   private readonly listeners = new Set<(snapshot: Snapshot) => void>()
 
@@ -37,7 +36,10 @@ export class GuestSession implements Session {
     this.transport.send({ type: 'input', input }, this.hostId)
   }
 
-  start(): void {}
+  start(): void {
+    if (!this.hostId) return
+    this.transport.send({ type: 'start' }, this.hostId)
+  }
 
   accept(): void {
     if (!this.hostId) return

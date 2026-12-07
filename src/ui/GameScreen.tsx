@@ -78,10 +78,10 @@ export const GameScreen = ({ session, code, active, daylight = false, onQuit, on
         <ResultScreen
           snapshot={snapshot}
           winner={snapshot.winner}
-          onRestart={session.isHost ? () => session.start() : undefined}
+          onRestart={() => session.start()}
         />
       )}
-      {session.isHost && snapshot?.phase === 'lobby' && !snapshot.readyCheck && (
+      {snapshot?.phase === 'lobby' && !snapshot.readyCheck && (
         <StartButton players={snapshot.roster.length} onStart={() => session.start()} />
       )}
     </section>

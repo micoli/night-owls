@@ -5,7 +5,7 @@ import type { Session } from '../net/session'
 import { createTrysteroTransport } from '../net/trysteroTransport'
 import { DebugGrid } from './DebugGrid'
 import { GameScreen } from './GameScreen'
-import { Menu } from './Menu'
+import { Home } from './Home'
 
 const debugPlayers = Number(new URLSearchParams(location.search).get('debug'))
 
@@ -16,7 +16,7 @@ export const App = () => {
 
   if (!game) {
     return (
-      <Menu
+      <Home
         onCreate={(name, code) =>
           setGame({ code, session: new HostSession(createTrysteroTransport(code), name) })
         }

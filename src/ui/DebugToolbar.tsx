@@ -1,3 +1,6 @@
+import { useI18n } from '../i18n/language'
+import { LanguageSwitch } from './LanguageSwitch'
+
 interface Props {
   daylight: boolean
   revealAll: boolean
@@ -7,20 +10,25 @@ interface Props {
   onLatency: (value: number) => void
 }
 
-export const DebugToolbar = ({ daylight, revealAll, latency, onDaylight, onRevealAll, onLatency }: Props) => (
+export const DebugToolbar = ({ daylight, revealAll, latency, onDaylight, onRevealAll, onLatency }: Props) => {
+  const { t } = useI18n()
+
+  return (
   <header className="toolbar">
-    <span>Écran actif : survol ou touches 1-4 · Q/D tourner · Z/S avancer, reculer · Maj : marche discrète · Espace : lampe</span>
+    <span>{t.debugHelp}</span>
     <label>
       <input type="checkbox" checked={daylight} onChange={(e) => onDaylight(e.target.checked)} />
-      Plein jour
+      {t.daylight}
     </label>
     <label>
       <input type="checkbox" checked={revealAll} onChange={(e) => onRevealAll(e.target.checked)} />
-      Tout révéler
+      {t.revealAll}
     </label>
     <label>
-      Latence {latency} ms
+      {t.latency(latency)}
       <input type="range" min={0} max={300} step={10} value={latency} onChange={(e) => onLatency(Number(e.target.value))} />
     </label>
+    <LanguageSwitch />
   </header>
-)
+  )
+}

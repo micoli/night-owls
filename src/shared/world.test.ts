@@ -307,4 +307,12 @@ describe('World', () => {
     expect(world.phase).toBe('lobby')
     expect(world.snapshotFor('host').readyCheck).toBeNull()
   })
+
+  it('lets any player ask for a round, the host then having to accept', () => {
+    const world = new World()
+    ;['host', 'b'].forEach((id) => world.add(id, id))
+    world.requestStart('b')
+    expect(world.snapshotFor('b').readyCheck?.accepted).toBe(true)
+    expect(world.snapshotFor('host').readyCheck?.accepted).toBe(false)
+  })
 })
