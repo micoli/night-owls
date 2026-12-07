@@ -1,0 +1,50 @@
+import * as THREE from 'three'
+import { SAFE_ZONE_RADIUS } from '../shared/config'
+import { EXIT_CELLS } from '../shared/map'
+import { SAFE_ZONE_CENTER } from '../shared/safeZone'
+import { WALL_COLOR, WALL_HEIGHT } from './dimensions'
+
+const OPEN_COLOR = 0x55ff77
+const OPEN_HEIGHT_RATIO = 0.01
+const SMOOTHING = 0.08
+
+export class ExitDoor {
+  readonly group = new THREE.Group()
+  private readonly material = new THREE.MeshStandardMaterial({ emissive: OPEN_COLOR })
+  private readonly light = new THREE.PointLight(OPEN_COLOR, 0, 4, 1)
+  private readonly panels: THREE.Mesh[]
+  private readonly zone = new THREE.Mesh(
+    new THREE.CircleGeometry(SAFE_ZONE_RADIUS, 48, Math.PI, Math.PI).rotateX(-Math.PI / 2),
+    new THREE.MeshBasicMaterial({ color: OPEN_COLOR, transparent: true, opacity: 0.15 }),
+  )
+  private ratio = 1
+
+  constructor() {
+    const geometry = new THREE.BoxGeometry(1, WALL_HEIGHT, 1).translate(0, WALL_HEIGHT / 2, 0)
+    this.panels = EXIT_CELLS.map(({ x, y }) => {
+      const panel = new THREE.Mesh(geometry, this.material)
+      panel.position.set(x + 0.5, 0, y + 0.5)
+      panel.castShadow = true
+      panel.receiveShadow = true
+      return panel
+    })
+    const [first] = EXIT_CELLS
+    this.light.position.set(first.x + 1, 1, first.y + 0.8)
+    this.zone.position.set(SAFE_ZONE_CENTER.x, 0.015, SAFE_ZONE_CENTER.y)
+    this.group.add(...this.panels, this.light, this.zone)
+  }
+
+  sync(open: boolean, highlighted: boolean): void {
+    // Closed, the door looks like any wall; only hiders see the exit highlighted.
+    const glows = open && highlighted
+    this.material.color.set(glows ? OPEN_COLOR : WALL_COLOR)
+    this.material.emissiveIntensity = glows ? 0.5 : 0
+    this.light.intensity = glows ? 4 : 0
+    this.zone.visible = glows
+    this.ratio += ((open ? OPEN_HEIGHT_RATIO : 1) - this.ratio) * SMOOTHING
+    this.panels.forEach((panel) => {
+      panel.scale.y = this.ratio
+      panel.visible = highlighted || this.ratio > OPEN_HEIGHT_RATIO * 5
+    })
+  }
+}

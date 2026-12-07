@@ -1,0 +1,245 @@
+import * as config from './config'
+import { CHARGERS, FUSE_SPOTS, SPAWNS, isExit } from './map'
+import { move } from './movement'
+import { NoiseField } from './noiseField'
+import { isInSafeZone } from './safeZone'
+import type { Fuse, Input, Phase, Player, Role, Snapshot } from './types'
+import { canSee, canSeeBeam, hasLineOfSight, isLit } from './visibility'
+
+const IDLE: Input = { turn: 0, thrust: 0, sneak: false, flashlight: false }
+
+type Point = { x: number; y: number }
+
+const isNear = (a: Point, b: Point, radius: number) => Math.hypot(a.x - b.x, a.y - b.y) <= radius
+
+const createFuses = (): Fuse[] => FUSE_SPOTS.map((spot) => ({ ...spot, progress: 0, activated: false }))
+
+const isActive = (player: Player) => !player.escaped && !player.sittingOut
+
+const freshState = { sittingOut: false, battery: 1, escaped: false, exposure: 0, flashlight: false, angle: 0 }
+
+export class World {
+  phase: Phase = 'lobby'
+  countdown = 0
+  timeLeft = config.ROUND_SECONDS
+  winner: Role | null = null
+  revealAll = false
+  fuses = createFuses()
+  readonly players = new Map<string, Player>()
+  private readonly inputs = new Map<string, Input>()
+  private readyCheck: { secondsLeft: number; accepted: Set<string> } | null = null
+  private readonly noises = new NoiseField()
+
+  get exitOpen(): boolean {
+    return this.fuses.filter((fuse) => fuse.progress >= 1).length >= config.FUSES_TO_OPEN_EXIT
+  }
+
+  add(id: string, name: string): void {
+    if (this.players.has(id) || this.players.size >= config.MAX_PLAYERS) return
+    const spawn = SPAWNS[this.players.size]
+    const role: Role = this.phase === 'playing' ? 'seeker' : 'hider'
+    this.players.set(id, { id, name, role, ...spawn, ...freshState, stun: 0 })
+  }
+
+  remove(id: string): void {
+    this.players.delete(id)
+    this.inputs.delete(id)
+    this.checkEnd()
+  }
+
+  setInput(id: string, input: Input): void {
+    this.inputs.set(id, input)
+  }
+
+  // Players who do not accept in time sit the round out, so nobody can hold the others back.
+  requestStart(hostId: string): void {
+    if (this.readyCheck || this.phase === 'playing' || this.players.size < 2) return
+    this.readyCheck = { secondsLeft: config.READY_CHECK_SECONDS, accepted: new Set([hostId]) }
+  }
+
+  accept(id: string): void {
+    this.readyCheck?.accepted.add(id)
+  }
+
+  start(seekerIndex?: number, participants: string[] = [...this.players.keys()]): void {
+    if (participants.length < 2) return
+    const seekerId = participants[seekerIndex ?? Math.floor(Math.random() * participants.length)]
+    this.phase = 'playing'
+    this.winner = null
+    this.countdown = config.COUNTDOWN_SECONDS
+    this.timeLeft = config.ROUND_SECONDS
+    this.fuses = createFuses()
+    this.noises.clear()
+    ;[...this.players.values()].forEach((player, index) => {
+      const isSeeker = player.id === seekerId
+      Object.assign(player, SPAWNS[index], freshState, {
+        sittingOut: !participants.includes(player.id),
+        role: isSeeker ? 'seeker' : 'hider',
+        stun: isSeeker ? config.HEAD_START_SECONDS : 0,
+      })
+    })
+  }
+
+  step(dt: number): void {
+    if (this.readyCheck) this.stepReadyCheck(dt)
+    if (this.countdown > 0) {
+      this.countdown = Math.max(0, this.countdown - dt)
+      return
+    }
+    this.noises.step(dt)
+    this.players.forEach((player) => {
+      if (isActive(player)) this.stepPlayer(player, dt)
+    })
+    if (this.phase !== 'playing') return
+    this.timeLeft = Math.max(0, this.timeLeft - dt)
+    this.infect(dt)
+    this.players.forEach((player) => this.tryEscape(player))
+    this.fuses.forEach((fuse) => this.updateFuse(fuse, dt))
+    this.checkEnd()
+  }
+
+  snapshotFor(id: string): Snapshot {
+    const viewer = this.players.get(id)
+    const everyone = [...this.players.values()]
+    const isSpectator = !!viewer && !isActive(viewer)
+    const showAll = this.revealAll || this.phase !== 'playing' || isSpectator
+    const players = everyone.filter((p) => {
+      if (p.id === id) return true
+      if (!isActive(p)) return false
+      return showAll || (viewer && canSee(viewer, p))
+    })
+    const glows =
+      viewer?.role === 'hider'
+        ? everyone
+            .filter((p) => p.role === 'seeker' && !players.includes(p) && canSeeBeam(viewer, p))
+            .map(({ id, x, y, angle }) => ({ id, x, y, angle }))
+        : []
+    const readyCheck = this.readyCheck && {
+      secondsLeft: this.readyCheck.secondsLeft,
+      accepted: this.readyCheck.accepted.has(id),
+    }
+    return {
+      readyCheck,
+      glows,
+      players,
+      phase: this.phase,
+      countdown: this.countdown,
+      timeLeft: this.timeLeft,
+      winner: this.winner,
+      selfId: id,
+      roster: everyone.map(({ id, name, role, escaped, sittingOut }) => ({
+        id,
+        name,
+        role,
+        escaped,
+        sittingOut,
+      })),
+      fuses: this.fuses,
+      exitOpen: this.exitOpen,
+      noises: viewer ? this.noises.heardBy(viewer) : [],
+    }
+  }
+
+  private stepPlayer(player: Player, dt: number): void {
+    const input = this.inputs.get(player.id) ?? IDLE
+    player.stun = Math.max(0, player.stun - dt)
+    this.updateBattery(player, input, dt)
+    if (this.phase !== 'playing') return
+    player.angle += input.turn * config.TURN_SPEED * dt
+    if (player.stun > 0 || input.thrust === 0) return
+    const pace = input.sneak ? config.SNEAK_FACTOR : 1
+    const distance = input.thrust * config.SPEED[player.role] * pace * dt
+    const dx = Math.cos(player.angle) * distance
+    const dy = Math.sin(player.angle) * distance
+    const next = move(player.x, player.y, dx, dy, player.role === 'hider' && this.exitOpen)
+    const moved = next.x !== player.x || next.y !== player.y
+    Object.assign(player, next)
+    if (moved && !input.sneak) this.noises.emit(player.id, player.role, player)
+  }
+
+  private stepReadyCheck(dt: number): void {
+    const check = this.readyCheck!
+    check.secondsLeft -= dt
+    const accepted = [...this.players.keys()].filter((id) => check.accepted.has(id))
+    if (check.secondsLeft > 0 && accepted.length < this.players.size) return
+    this.readyCheck = null
+    this.start(undefined, accepted)
+  }
+
+  private isSheltered({ x, y }: Point): boolean {
+    return this.exitOpen && isInSafeZone(x, y)
+  }
+
+  private updateBattery(player: Player, input: Input, dt: number): void {
+    const isJammed = player.role === 'seeker' && this.isSheltered(player)
+    player.flashlight = input.flashlight && player.stun === 0 && player.battery > 0 && !isJammed
+    if (this.phase !== 'playing') return
+    if (CHARGERS.some((charger) => isNear(player, charger, config.CHARGER_RADIUS))) {
+      player.battery = Math.min(1, player.battery + dt / config.RECHARGE_SECONDS)
+      return
+    }
+    if (player.flashlight) player.battery = Math.max(0, player.battery - dt / config.BATTERY_SECONDS)
+  }
+
+  private infect(dt: number): void {
+    const seekers = [...this.players.values()].filter((p) => p.role === 'seeker' && isActive(p))
+    this.players.forEach((player) => {
+      if (player.role === 'seeker' || !isActive(player)) return
+      const rate = this.catchRate(player, seekers)
+      // Exposure is the capture progress, from 0 to 1.
+      player.exposure = rate > 0 ? player.exposure + dt * rate : 0
+      if (player.exposure < 1) return
+      Object.assign(player, { role: 'seeker', exposure: 0, stun: config.INFECTION_STUN_SECONDS })
+    })
+  }
+
+  private catchRate(hider: Player, seekers: Player[]): number {
+    if (this.isSheltered(hider)) return 0
+    const isTouched = seekers.some(
+      (seeker) =>
+        seeker.stun === 0 &&
+        isNear(seeker, hider, config.CONTACT_RADIUS) &&
+        hasLineOfSight(seeker, hider),
+    )
+    if (isTouched) return 1 / config.CONTACT_CATCH_SECONDS
+    return seekers.some((seeker) => isLit(seeker, hider)) ? 1 / config.CATCH_SECONDS : 0
+  }
+
+  private tryEscape(player: Player): void {
+    if (player.role !== 'hider' || !isActive(player) || !this.exitOpen) return
+    if (isExit(player.x, player.y)) player.escaped = true
+  }
+
+  private updateFuse(fuse: Fuse, dt: number): void {
+    const nearby = [...this.players.values()].filter(
+      (p) => isActive(p) && p.stun === 0 && isNear(p, fuse, config.FUSE_RADIUS),
+    )
+    const isCharging = nearby.some((p) => p.role === 'hider')
+    const isResetting = nearby.some((p) => p.role === 'seeker')
+    if (fuse.progress >= 1) fuse.activated = true
+    if (fuse.progress <= 0) fuse.activated = false
+    if (!isCharging && !isResetting) return this.driftFuse(fuse, dt)
+    // A contested fuse is frozen.
+    if (isCharging === isResetting) return
+    const change = (isCharging ? dt : -dt) / config.FUSE_SECONDS
+    const progress = Math.min(1, Math.max(0, fuse.progress + change))
+    if (progress === fuse.progress) return
+    fuse.progress = progress
+    this.noises.emit(`fuse-${fuse.x}-${fuse.y}`, 'fuse', fuse)
+  }
+
+  private driftFuse(fuse: Fuse, dt: number): void {
+    const direction = fuse.activated ? 1 : -1
+    const change = (direction * dt) / config.FUSE_DRIFT_SECONDS
+    fuse.progress = Math.min(1, Math.max(0, fuse.progress + change))
+  }
+
+  private checkEnd(): void {
+    if (this.phase !== 'playing') return
+    const players = [...this.players.values()]
+    const isStillInside = players.some((p) => p.role === 'hider' && isActive(p))
+    if (isStillInside && this.timeLeft > 0) return
+    this.phase = 'over'
+    this.winner = players.some((p) => p.escaped) ? 'hider' : 'seeker'
+  }
+}

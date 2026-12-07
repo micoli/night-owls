@@ -1,0 +1,33 @@
+export const PLAYER_RADIUS = 0.3
+export const SPEED = { hider: 3.4, seeker: 3.6 }
+export const TURN_SPEED = Math.PI
+export const CONE_RANGE = 7
+export const CONE_HALF_ANGLE = Math.PI / 7
+export const HALO_RANGE = 1.5
+export const BEAM_REVEAL_RANGE = 10
+export const CATCH_SECONDS = 1.2
+export const CONTACT_CATCH_SECONDS = 0.5
+export const CONTACT_RADIUS = 0.7
+export const READY_CHECK_SECONDS = 4
+export const COUNTDOWN_SECONDS = 3
+export const HEAD_START_SECONDS = 5
+export const INFECTION_STUN_SECONDS = 2
+export const ROUND_SECONDS = 180
+
+export const SNEAK_FACTOR = 0.5
+
+export const FUSES_TO_OPEN_EXIT = 3
+export const FUSE_SECONDS = 4
+export const FUSE_DRIFT_SECONDS = 12
+export const FUSE_RADIUS = 0.8
+export const SAFE_ZONE_RADIUS = 3
+
+export const BATTERY_SECONDS = 25
+export const RECHARGE_SECONDS = 4
+export const CHARGER_RADIUS = 0.8
+
+export const NOISE_INTERVAL_SECONDS = 0.45
+export const NOISE_LIFETIME_SECONDS = 1.2
+export const HEARING_RANGE = 9
+export const NOISE_BLUR = 0.7
+export const MAX_PLAYERS = 8
