@@ -1,5 +1,6 @@
 import * as config from './config'
-import { CHARGERS, FUSE_SPOTS, SPAWNS, isExit } from './map'
+import { isExit, type Maze } from './map'
+import { MAZES } from './mazes'
 import { move } from './movement'
 import { NoiseField } from './noiseField'
 import { isInSafeZone } from './safeZone'
@@ -12,7 +13,7 @@ type Point = { x: number; y: number }
 
 const isNear = (a: Point, b: Point, radius: number) => Math.hypot(a.x - b.x, a.y - b.y) <= radius
 
-const createFuses = (): Fuse[] => FUSE_SPOTS.map((spot) => ({ ...spot, progress: 0, activated: false }))
+const createFuses = (maze: Maze): Fuse[] => maze.fuseSpots.map((spot) => ({ ...spot, progress: 0, activated: false }))
 
 const isActive = (player: Player) => !player.escaped && !player.sittingOut
 
@@ -25,11 +26,18 @@ export class World {
   winner: Role | null = null
   revealAll = false
   chooseSeeker = (participants: string[]) => Math.floor(Math.random() * participants.length)
-  fuses = createFuses()
+  mazeId = 0
+  fuses = createFuses(MAZES[0])
+  chooseMaze = (current: number) =>
+    (current + 1 + Math.floor(Math.random() * (MAZES.length - 1))) % MAZES.length
   readonly players = new Map<string, Player>()
   private readonly inputs = new Map<string, Input>()
   private readyCheck: { secondsLeft: number; accepted: Set<string> } | null = null
   private readonly noises = new NoiseField()
+
+  get maze(): Maze {
+    return MAZES[this.mazeId]
+  }
 
   get exitOpen(): boolean {
     return this.fuses.filter((fuse) => fuse.progress >= 1).length >= config.FUSES_TO_OPEN_EXIT
@@ -37,7 +45,7 @@ export class World {
 
   add(id: string, name: string): void {
     if (this.players.has(id) || this.players.size >= config.MAX_PLAYERS) return
-    const spawn = SPAWNS[this.players.size]
+    const spawn = this.maze.spawns[this.players.size]
     const role: Role = this.phase === 'playing' ? 'seeker' : 'hider'
     this.players.set(id, { id, name, role, ...spawn, ...freshState, stun: 0 })
   }
@@ -70,11 +78,12 @@ export class World {
     this.winner = null
     this.countdown = config.COUNTDOWN_SECONDS
     this.timeLeft = config.ROUND_SECONDS
-    this.fuses = createFuses()
+    this.mazeId = this.chooseMaze(this.mazeId)
+    this.fuses = createFuses(this.maze)
     this.noises.clear()
     ;[...this.players.values()].forEach((player, index) => {
       const isSeeker = player.id === seekerId
-      Object.assign(player, SPAWNS[index], freshState, {
+      Object.assign(player, this.maze.spawns[index], freshState, {
         sittingOut: !participants.includes(player.id),
         role: isSeeker ? 'seeker' : 'hider',
         stun: isSeeker ? config.HEAD_START_SECONDS : 0,
@@ -108,12 +117,12 @@ export class World {
     const players = everyone.filter((p) => {
       if (p.id === id) return true
       if (!isActive(p)) return false
-      return showAll || (viewer && canSee(viewer, p))
+      return showAll || (viewer && canSee(this.maze, viewer, p))
     })
     const glows =
       viewer?.role === 'hider'
         ? everyone
-            .filter((p) => p.role === 'seeker' && !players.includes(p) && canSeeBeam(viewer, p))
+            .filter((p) => p.role === 'seeker' && !players.includes(p) && canSeeBeam(this.maze, viewer, p))
             .map(({ id, x, y, angle }) => ({ id, x, y, angle }))
         : []
     const readyCheck = this.readyCheck && {
@@ -129,6 +138,7 @@ export class World {
       timeLeft: this.timeLeft,
       winner: this.winner,
       selfId: id,
+      mazeId: this.mazeId,
       roster: everyone.map(({ id, name, role, escaped, sittingOut }) => ({
         id,
         name,
@@ -153,7 +163,7 @@ export class World {
     const distance = input.thrust * config.SPEED[player.role] * pace * dt
     const dx = Math.cos(player.angle) * distance
     const dy = Math.sin(player.angle) * distance
-    const next = move(player.x, player.y, dx, dy, player.role === 'hider' && this.exitOpen)
+    const next = move(this.maze, player.x, player.y, dx, dy, player.role === 'hider' && this.exitOpen)
     const moved = next.x !== player.x || next.y !== player.y
     Object.assign(player, next)
     if (moved && !input.sneak) this.noises.emit(player.id, player.role, player)
@@ -169,14 +179,14 @@ export class World {
   }
 
   private isSheltered({ x, y }: Point): boolean {
-    return this.exitOpen && isInSafeZone(x, y)
+    return this.exitOpen && isInSafeZone(this.maze, x, y)
   }
 
   private updateBattery(player: Player, input: Input, dt: number): void {
     const isJammed = player.role === 'seeker' && this.isSheltered(player)
     player.flashlight = input.flashlight && player.stun === 0 && player.battery > 0 && !isJammed
     if (this.phase !== 'playing') return
-    if (CHARGERS.some((charger) => isNear(player, charger, config.CHARGER_RADIUS))) {
+    if (this.maze.chargers.some((charger) => isNear(player, charger, config.CHARGER_RADIUS))) {
       player.battery = Math.min(1, player.battery + dt / config.RECHARGE_SECONDS)
       return
     }
@@ -201,15 +211,15 @@ export class World {
       (seeker) =>
         seeker.stun === 0 &&
         isNear(seeker, hider, config.CONTACT_RADIUS) &&
-        hasLineOfSight(seeker, hider),
+        hasLineOfSight(this.maze, seeker, hider),
     )
     if (isTouched) return 1 / config.CONTACT_CATCH_SECONDS
-    return seekers.some((seeker) => isLit(seeker, hider)) ? 1 / config.CATCH_SECONDS : 0
+    return seekers.some((seeker) => isLit(this.maze, seeker, hider)) ? 1 / config.CATCH_SECONDS : 0
   }
 
   private tryEscape(player: Player): void {
     if (player.role !== 'hider' || !isActive(player) || !this.exitOpen) return
-    if (isExit(player.x, player.y)) player.escaped = true
+    if (isExit(this.maze, player.x, player.y)) player.escaped = true
   }
 
   private updateFuse(fuse: Fuse, dt: number): void {

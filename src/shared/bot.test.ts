@@ -1,23 +1,26 @@
 import { describe, expect, it } from 'vitest'
 import { Bot } from './bot'
-import { FUSE_SPOTS, SPAWNS, isWall } from './map'
+import { isWall } from './map'
+import { MAZES } from './mazes'
 import { move } from './movement'
 import { nextWaypoint, type Point } from './path'
 import { World } from './world'
 
 const DT = 1 / 30
+const SPAWNS = MAZES[0].spawns
 
 const seededRandom = () => {
   let seed = 1
   return () => (seed = (seed * 48271) % 2147483647) / 2147483647
 }
 
-const play = (seekerIndex: number, botIds: string[], seconds: number, hiderSpawn = SPAWNS[1]) => {
+const play = (seekerIndex: number, botIds: string[], seconds: number, hiderSpawn?: { x: number; y: number }, mazeId = 0) => {
   const world = new World()
+  world.chooseMaze = () => mazeId
   world.add('seeker', 'A')
   world.add('hider', 'B')
   world.start(seekerIndex)
-  Object.assign(world.players.get('hider')!, hiderSpawn)
+  if (hiderSpawn) Object.assign(world.players.get('hider')!, hiderSpawn)
   const bots = botIds.map((id) => ({ id, bot: new Bot(seededRandom()) }))
   for (let time = 0; time < seconds && world.phase === 'playing'; time += DT) {
     bots.forEach(({ id, bot }) => world.setInput(id, bot.think(world.snapshotFor(id), DT)))
@@ -27,21 +30,22 @@ const play = (seekerIndex: number, botIds: string[], seconds: number, hiderSpawn
 }
 
 describe('nextWaypoint', () => {
-  it('leads between any two landmarks without getting stuck', () => {
-    const landmarks: Point[] = [...SPAWNS, ...FUSE_SPOTS]
-    landmarks.forEach((from) =>
-      landmarks.forEach((goal) => {
-        let position = { ...from }
-        for (let step = 0; step < 600; step++) {
-          const waypoint = nextWaypoint(position, goal, isWall)
+  it('leads between any two landmarks of every maze without getting stuck', () => {
+    MAZES.forEach((maze) => {
+      const isBlocked = (x: number, y: number) => isWall(maze, x, y)
+      const [from, ...goals] = [...maze.spawns, ...maze.fuseSpots, ...maze.chargers]
+      let position = { ...from }
+      goals.forEach((goal) => {
+        for (let step = 0; step < 1500; step++) {
+          const waypoint = nextWaypoint(maze, position, goal, isBlocked)
           const length = Math.hypot(waypoint.x - position.x, waypoint.y - position.y)
           if (length < 0.01) break
           const pace = Math.min(0.1, length) / length
-          position = move(position.x, position.y, (waypoint.x - position.x) * pace, (waypoint.y - position.y) * pace)
+          position = move(maze, position.x, position.y, (waypoint.x - position.x) * pace, (waypoint.y - position.y) * pace)
         }
-        expect(Math.hypot(goal.x - position.x, goal.y - position.y)).toBeLessThan(0.1)
-      }),
-    )
+        expect(Math.hypot(goal.x - position.x, goal.y - position.y), maze.name.en).toBeLessThan(0.1)
+      })
+    })
   })
 })
 
@@ -53,6 +57,11 @@ describe('Bot', () => {
 
   it('explores and escapes from every spawn without getting stuck', () => {
     SPAWNS.slice(1).forEach((spawn) => expect(play(0, ['hider'], 180, spawn).winner).toBe('hider'))
+  })
+
+  it('escapes from every maze within a round', () => {
+    const failed = MAZES.filter((_, id) => play(0, ['hider'], 180, undefined, id).winner !== 'hider')
+    expect(failed.map((maze) => maze.name.en)).toEqual([])
   })
 
   it('catches an idle hider as a seeker', () => {

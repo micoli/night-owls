@@ -1,10 +1,12 @@
 import { SAFE_ZONE_RADIUS } from './config'
-import { EXIT_CELLS } from './map'
+import type { Maze } from './map'
 
-export const SAFE_ZONE_CENTER = {
-  x: EXIT_CELLS.reduce((sum, cell) => sum + cell.x + 0.5, 0) / EXIT_CELLS.length,
-  y: EXIT_CELLS[0].y + 1,
+export const safeZoneCenter = ({ exit }: Pick<Maze, 'exit'>) => ({
+  x: exit.reduce((sum, cell) => sum + cell.x + 0.5, 0) / exit.length,
+  y: exit[0].y + 1,
+})
+
+export const isInSafeZone = (maze: Maze, x: number, y: number): boolean => {
+  const center = safeZoneCenter(maze)
+  return Math.hypot(x - center.x, y - center.y) <= SAFE_ZONE_RADIUS
 }
-
-export const isInSafeZone = (x: number, y: number): boolean =>
-  Math.hypot(x - SAFE_ZONE_CENTER.x, y - SAFE_ZONE_CENTER.y) <= SAFE_ZONE_RADIUS

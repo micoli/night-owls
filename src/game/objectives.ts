@@ -1,5 +1,6 @@
 import * as THREE from 'three'
-import { CHARGERS, FUSE_SPOTS } from '../shared/map'
+import { MAZES } from '../shared/mazes'
+import type { Maze } from '../shared/map'
 import type { Snapshot } from '../shared/types'
 import { ExitDoor } from './exitDoor'
 import { ProgressRing } from './progressRing'
@@ -20,35 +21,46 @@ export class Objectives {
   private readonly fuses: {
     material: THREE.MeshStandardMaterial
     light: THREE.PointLight
+    mesh: THREE.Mesh
     ring: ProgressRing
   }[]
+  private readonly chargers: THREE.Mesh[]
+  private maze: Maze | null = null
   private readonly exit = new ExitDoor()
 
   constructor() {
     const fuseGeometry = new THREE.BoxGeometry(0.35, 0.7, 0.35)
-    this.fuses = FUSE_SPOTS.map((spot) => {
+    this.fuses = MAZES[0].fuseSpots.map(() => {
       const material = glowing(FUSE_IDLE)
       const mesh = new THREE.Mesh(fuseGeometry, material)
-      mesh.position.set(spot.x, 0.35, spot.y)
       const light = new THREE.PointLight(0xffcc44, 0, 3, 1)
-      light.position.set(spot.x, 1.2, spot.y)
-      const ring = new ProgressRing(spot.x, spot.y)
+      const ring = new ProgressRing()
       this.group.add(mesh, light, ring.group)
-      return { material, light, ring }
+      return { material, light, mesh, ring }
     })
 
     const pad = new THREE.CylinderGeometry(0.4, 0.4, 0.06, 20)
     const chargerMaterial = glowing(0x2266cc)
-    CHARGERS.forEach((spot) => {
-      const mesh = new THREE.Mesh(pad, chargerMaterial)
-      mesh.position.set(spot.x, 0.03, spot.y)
-      this.group.add(mesh)
-    })
+    this.chargers = MAZES[0].chargers.map(() => new THREE.Mesh(pad, chargerMaterial))
 
-    this.group.add(this.exit.group)
+    this.group.add(...this.chargers, this.exit.group)
+  }
+
+  private place(maze: Maze): void {
+    if (maze === this.maze) return
+    this.maze = maze
+    maze.fuseSpots.forEach(({ x, y }, index) => {
+      const { mesh, light, ring } = this.fuses[index]
+      mesh.position.set(x, 0.35, y)
+      light.position.set(x, 1.2, y)
+      ring.group.position.set(x, ring.group.position.y, y)
+    })
+    maze.chargers.forEach(({ x, y }, index) => this.chargers[index].position.set(x, 0.03, y))
+    this.exit.place(maze)
   }
 
   sync(snapshot: Snapshot): void {
+    this.place(MAZES[snapshot.mazeId])
     snapshot.fuses.forEach(({ progress }, index) => {
       const { material, light, ring } = this.fuses[index]
       const done = progress >= 1

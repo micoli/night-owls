@@ -13,12 +13,22 @@ import {
   RECHARGE_SECONDS,
   ROUND_SECONDS,
 } from './config'
-import { CHARGERS, EXIT_CELLS, FUSE_SPOTS, isWall } from './map'
+import { isWall } from './map'
+import { MAZES } from './mazes'
 import type { Player } from './types'
 import { World } from './world'
 
-const setup = () => {
+const MANOR = MAZES[0]
+const { chargers: CHARGERS, exit: EXIT_CELLS, fuseSpots: FUSE_SPOTS } = MANOR
+
+const createWorld = () => {
   const world = new World()
+  world.chooseMaze = () => 0
+  return world
+}
+
+const setup = () => {
+  const world = createWorld()
   world.add('seeker', 'A')
   world.add('hider', 'B')
   world.start(0)
@@ -67,7 +77,7 @@ describe('World', () => {
   })
 
   it('gives the hiders a head start', () => {
-    const world = new World()
+    const world = createWorld()
     world.add('seeker', 'A')
     world.add('hider', 'B')
     world.start(0)
@@ -132,7 +142,7 @@ describe('World', () => {
 
   it('places every objective on a free cell', () => {
     const spots = [...FUSE_SPOTS, ...CHARGERS]
-    expect(spots.filter((spot) => isWall(spot.x, spot.y))).toEqual([])
+    expect(spots.filter((spot) => isWall(MANOR, spot.x, spot.y))).toEqual([])
   })
 
   it('lets a seeker reset a fuse, but freezes a contested one', () => {
@@ -151,7 +161,7 @@ describe('World', () => {
   })
 
   it('freezes players until the round is started', () => {
-    const world = new World()
+    const world = createWorld()
     world.add('host', 'A')
     const player = world.players.get('host')!
     const { x, y, angle } = player
@@ -167,8 +177,8 @@ describe('World', () => {
     expect(hider.escaped).toBe(false)
     expect(hider.y).toBeGreaterThan(1)
     EXIT_CELLS.forEach(({ x, y }) => {
-      expect(isWall(x, y)).toBe(true)
-      expect(isWall(x, y + 1)).toBe(false)
+      expect(isWall(MANOR, x, y)).toBe(true)
+      expect(isWall(MANOR, x, y + 1)).toBe(false)
     })
   })
 
@@ -203,7 +213,7 @@ describe('World', () => {
   })
 
   it('holds everyone and the clock during the countdown', () => {
-    const world = new World()
+    const world = createWorld()
     world.add('seeker', 'A')
     world.add('hider', 'B')
     world.start(0)
@@ -276,7 +286,7 @@ describe('World', () => {
   })
 
   const lobby = () => {
-    const world = new World()
+    const world = createWorld()
     ;['host', 'b', 'c'].forEach((id) => world.add(id, id))
     world.requestStart('host')
     return world
@@ -309,7 +319,7 @@ describe('World', () => {
   })
 
   it('lets any player ask for a round, the host then having to accept', () => {
-    const world = new World()
+    const world = createWorld()
     ;['host', 'b'].forEach((id) => world.add(id, id))
     world.requestStart('b')
     expect(world.snapshotFor('b').readyCheck?.accepted).toBe(true)

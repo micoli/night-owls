@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { CONE_HALF_ANGLE, CONE_RANGE } from '../shared/config'
+import type { Maze } from '../shared/map'
 import type { Player } from '../shared/types'
 import { createBeam } from './beam'
 
@@ -60,10 +61,10 @@ export const createFlashlight = () => {
     setOn(true)
   }
 
-  const update = (player: Player) => {
+  const update = (maze: Maze, player: Player) => {
     const { angle, flashlight: on } = player
     group.rotation.y = -angle
-    beam.stopAtWall(player)
+    beam.stopAtWall(maze, player)
     model.visible = true
     setOn(on)
     beam.mesh.visible = on

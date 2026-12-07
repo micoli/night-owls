@@ -22,10 +22,10 @@ export class ProgressRing {
     new THREE.MeshBasicMaterial({ color: 0xffcc44, transparent: true, opacity: 0.15 }),
   )
 
-  constructor(x: number, z: number) {
+  constructor() {
     this.fill.position.y = 0.01
     this.group.add(this.track, this.fill)
-    this.group.position.set(x, HEIGHT, z)
+    this.group.position.y = HEIGHT
   }
 
   set(progress: number, color: number): void {

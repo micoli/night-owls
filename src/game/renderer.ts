@@ -1,5 +1,6 @@
 import * as THREE from 'three'
-import { MAP_HEIGHT, MAP_WIDTH, isExit, isWall } from '../shared/map'
+import { isExit, isWall, type Maze } from '../shared/map'
+import { MAZES } from '../shared/mazes'
 import type { Player, Snapshot } from '../shared/types'
 import { WALL_COLOR, WALL_HEIGHT } from './dimensions'
 import { NoiseRings } from './noiseRings'
@@ -7,8 +8,9 @@ import { Objectives } from './objectives'
 import { PlayerMesh } from './playerMesh'
 
 const VIEW_SIZE = 11
-const OVERVIEW_SIZE = 20
-const OVERVIEW_WIDTH = 25
+// Screen units needed per map cell (width + height) to fit the whole map in isometric view.
+const OVERVIEW_HEIGHT_PER_CELL = 0.59
+const OVERVIEW_WIDTH_PER_CELL = 0.74
 const NIGHT_AMBIENT = 0.08
 const CAMERA_OFFSET = new THREE.Vector3(14, 14, 14)
 
@@ -20,7 +22,15 @@ export class GameRenderer {
   private readonly sun = new THREE.DirectionalLight(0xffffff, 0)
   private daylight = false
   private readonly meshes = new Map<string, PlayerMesh>()
-  private readonly focus = new THREE.Vector3(MAP_WIDTH / 2, 0, MAP_HEIGHT / 2)
+  private readonly focus = new THREE.Vector3(MAZES[0].width / 2, 0, MAZES[0].height / 2)
+  private maze = MAZES[0]
+  private readonly map = new THREE.Group()
+  private readonly wallGeometry = new THREE.BoxGeometry(1, WALL_HEIGHT, 1)
+  private readonly wallMaterial = new THREE.MeshStandardMaterial({ color: WALL_COLOR })
+  private readonly floor = new THREE.Mesh(
+    new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2),
+    new THREE.MeshStandardMaterial({ color: 0x4a4a55 }),
+  )
   private readonly objectives = new Objectives()
   private readonly noiseRings = new NoiseRings()
   private readonly resizeObserver: ResizeObserver
@@ -31,7 +41,8 @@ export class GameRenderer {
     container.appendChild(this.renderer.domElement)
     this.scene.background = new THREE.Color(0x020205)
     this.sun.position.set(3, 10, 6)
-    this.scene.add(this.ambient, this.sun, this.objectives.group, this.noiseRings.group)
+    this.scene.add(this.ambient, this.sun, this.objectives.group, this.noiseRings.group, this.map)
+    this.floor.receiveShadow = true
     this.buildMap()
     this.resizeObserver = new ResizeObserver(() => this.resize())
     this.resizeObserver.observe(container)
@@ -41,6 +52,11 @@ export class GameRenderer {
 
   update(snapshot: Snapshot): void {
     this.snapshot = snapshot
+    const maze = MAZES[snapshot.mazeId]
+    if (maze === this.maze) return
+    this.maze = maze
+    this.buildMap()
+    this.resize()
   }
 
   setDaylight(enabled: boolean): void {
@@ -63,25 +79,19 @@ export class GameRenderer {
   }
 
   private buildMap(): void {
-    const floor = new THREE.Mesh(
-      new THREE.PlaneGeometry(MAP_WIDTH, MAP_HEIGHT),
-      new THREE.MeshStandardMaterial({ color: 0x4a4a55 }),
-    )
-    floor.rotation.x = -Math.PI / 2
-    floor.position.set(MAP_WIDTH / 2, 0, MAP_HEIGHT / 2)
-    floor.receiveShadow = true
-    this.scene.add(floor)
-
-    const geometry = new THREE.BoxGeometry(1, WALL_HEIGHT, 1)
-    const material = new THREE.MeshStandardMaterial({ color: WALL_COLOR })
-    for (let y = 0; y < MAP_HEIGHT; y++) {
-      for (let x = 0; x < MAP_WIDTH; x++) {
-        if (!isWall(x, y) || isExit(x, y)) continue
-        const wall = new THREE.Mesh(geometry, material)
+    const { width, height } = this.maze
+    this.map.clear()
+    this.floor.scale.set(width, 1, height)
+    this.floor.position.set(width / 2, 0, height / 2)
+    this.map.add(this.floor)
+    for (let y = 0; y < height; y++) {
+      for (let x = 0; x < width; x++) {
+        if (!isWall(this.maze, x, y) || isExit(this.maze, x, y)) continue
+        const wall = new THREE.Mesh(this.wallGeometry, this.wallMaterial)
         wall.position.set(x + 0.5, WALL_HEIGHT / 2, y + 0.5)
         wall.castShadow = true
         wall.receiveShadow = true
-        this.scene.add(wall)
+        this.map.add(wall)
       }
     }
   }
@@ -90,7 +100,9 @@ export class GameRenderer {
     const { clientWidth, clientHeight } = this.container
     if (!clientWidth || !clientHeight) return
     const aspect = clientWidth / clientHeight
-    const size = this.daylight ? Math.max(OVERVIEW_SIZE, OVERVIEW_WIDTH / aspect) : VIEW_SIZE
+    const cells = this.maze.width + this.maze.height
+    const overview = cells * Math.max(OVERVIEW_HEIGHT_PER_CELL, OVERVIEW_WIDTH_PER_CELL / aspect)
+    const size = this.daylight ? overview : VIEW_SIZE
     this.renderer.setSize(clientWidth, clientHeight)
     Object.assign(this.camera, {
       left: (-size * aspect) / 2,
@@ -115,7 +127,7 @@ export class GameRenderer {
     roster.forEach(({ id }) => {
       const mesh = this.meshes.get(id) ?? this.addMesh(id)
       const player = players.find((p) => p.id === id)
-      if (player) return mesh.apply(player, id === selfId)
+      if (player) return mesh.apply(this.maze, player, id === selfId)
       const glow = glows.find((g) => g.id === id)
       if (glow) return mesh.glimpse(glow)
       mesh.hide()
@@ -132,7 +144,7 @@ export class GameRenderer {
   private render(): void {
     this.syncMeshes()
     const self = this.self()
-    const target = this.daylight || !self ? { x: MAP_WIDTH / 2, y: MAP_HEIGHT / 2 } : self
+    const target = this.daylight || !self ? { x: this.maze.width / 2, y: this.maze.height / 2 } : self
     this.focus.lerp(new THREE.Vector3(target.x, 0, target.y), 0.2)
     this.camera.position.copy(this.focus).add(CAMERA_OFFSET)
     this.camera.lookAt(this.focus)

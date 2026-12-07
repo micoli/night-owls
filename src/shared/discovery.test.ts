@@ -5,6 +5,7 @@ import { World } from './world'
 
 const explore = (x: number, y: number, flashlight: boolean) => {
   const world = new World()
+  world.chooseMaze = () => 0
   world.add('me', 'A')
   world.add('other', 'B')
   world.start(1)

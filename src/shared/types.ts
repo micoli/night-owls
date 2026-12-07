@@ -57,6 +57,7 @@ export interface Snapshot {
   timeLeft: number
   winner: Role | null
   selfId: string
+  mazeId: number
   players: Player[]
   roster: RosterEntry[]
   fuses: Fuse[]

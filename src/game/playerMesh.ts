@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { HALO_RANGE } from '../shared/config'
+import type { Maze } from '../shared/map'
 import type { Glow, Player } from '../shared/types'
 import { BODY_RADIUS } from './dimensions'
 import { createEyes } from './eyes'
@@ -41,7 +42,7 @@ export class PlayerMesh {
     this.flashlight.glow(angle)
   }
 
-  apply(player: Player, isSelf: boolean): void {
+  apply(maze: Maze, player: Player, isSelf: boolean): void {
     const target = new THREE.Vector3(player.x, 0, player.y)
     this.group.position.lerp(target, this.present ? SMOOTHING : 1)
     this.present = true
@@ -49,7 +50,7 @@ export class PlayerMesh {
     this.material.color.set(COLORS[player.role])
     this.material.emissive.set(COLORS[player.role])
     this.material.emissiveIntensity = Math.min(1, 0.15 + player.exposure)
-    this.orient(player)
+    this.orient(maze, player)
     this.halo.intensity = isSelf ? HALO_INTENSITY : 0
   }
 
@@ -68,9 +69,9 @@ export class PlayerMesh {
     this.heading.group.visible = visible
   }
 
-  private orient(player: Player): void {
+  private orient(maze: Maze, player: Player): void {
     this.heading.group.rotation.y = -player.angle
     this.eyes.group.rotation.y = -player.angle
-    this.flashlight.update(player)
+    this.flashlight.update(maze, player)
   }
 }

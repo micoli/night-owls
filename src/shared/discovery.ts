@@ -1,5 +1,6 @@
 import { CONE_HALF_ANGLE, CONE_RANGE, PLAYER_RADIUS } from './config'
-import { MAP_WIDTH, isWall } from './map'
+import { isWall, type Maze } from './map'
+import { MAZES } from './mazes'
 import type { Phase, Player, Snapshot } from './types'
 
 const RAY_COUNT = 32
@@ -10,13 +11,17 @@ const TOUCH_REACH = PLAYER_RADIUS + 0.15
 export class Discovery {
   private readonly cells = new Set<number>()
   private phase: Phase | null = null
+  private maze: Maze = MAZES[0]
 
   has(x: number, y: number): boolean {
-    return this.cells.has(Math.floor(y) * MAP_WIDTH + Math.floor(x))
+    return this.cells.has(this.indexOf(x, y))
   }
 
   update(snapshot: Snapshot): void {
-    if (snapshot.phase === 'playing' && this.phase !== 'playing') this.cells.clear()
+    const maze = MAZES[snapshot.mazeId]
+    const isNewRound = snapshot.phase === 'playing' && this.phase !== 'playing'
+    if (isNewRound || maze !== this.maze) this.cells.clear()
+    this.maze = maze
     this.phase = snapshot.phase
     if (snapshot.phase !== 'playing') return
     const self = snapshot.players.find((p) => p.id === snapshot.selfId)
@@ -27,7 +32,11 @@ export class Discovery {
   }
 
   private reveal(x: number, y: number): void {
-    this.cells.add(Math.floor(y) * MAP_WIDTH + Math.floor(x))
+    this.cells.add(this.indexOf(x, y))
+  }
+
+  private indexOf(x: number, y: number): number {
+    return Math.floor(y) * this.maze.width + Math.floor(x)
   }
 
   private touchWalls({ x, y }: Player, exitOpen: boolean): void {
@@ -37,7 +46,7 @@ export class Discovery {
       [x, y - TOUCH_REACH],
       [x, y + TOUCH_REACH],
     ]
-    probes.filter(([px, py]) => isWall(px, py, exitOpen)).forEach(([px, py]) => this.reveal(px, py))
+    probes.filter(([px, py]) => isWall(this.maze, px, py, exitOpen)).forEach(([px, py]) => this.reveal(px, py))
   }
 
   private castLight({ x, y, angle }: Player, exitOpen: boolean): void {
@@ -47,7 +56,7 @@ export class Discovery {
         const px = x + Math.cos(direction) * distance
         const py = y + Math.sin(direction) * distance
         this.reveal(px, py)
-        if (isWall(px, py, exitOpen)) break
+        if (isWall(this.maze, px, py, exitOpen)) break
       }
     }
   }

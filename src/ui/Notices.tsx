@@ -1,4 +1,5 @@
 import { useI18n } from '../i18n/language'
+import { MAZES } from '../shared/mazes'
 import { isInSafeZone } from '../shared/safeZone'
 import type { Snapshot } from '../shared/types'
 import { FuseStatus } from './FuseStatus'
@@ -19,7 +20,7 @@ export const Notices = ({ snapshot }: { snapshot: Snapshot }) => {
 
   const player = snapshot.players.find((p) => p.id === snapshot.selfId)
   if (!player) return null
-  const isInExitZone = snapshot.exitOpen && isInSafeZone(player.x, player.y)
+  const isInExitZone = snapshot.exitOpen && isInSafeZone(MAZES[snapshot.mazeId], player.x, player.y)
 
   return (
     <div className="notices">

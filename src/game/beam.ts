@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { CONE_HALF_ANGLE } from '../shared/config'
-import { isWall } from '../shared/map'
+import { isWall, type Maze } from '../shared/map'
 import type { Player } from '../shared/types'
 
 const LENGTH = 1.6
@@ -38,9 +38,9 @@ export const createBeam = (color: number) => {
   })
   const mesh = new THREE.Mesh(geometry, material)
 
-  const stopAtWall = ({ x, y, angle }: Player) => {
+  const stopAtWall = (maze: Maze, { x, y, angle }: Player) => {
     let reach = 0
-    while (reach < LENGTH && !isWall(x + Math.cos(angle) * reach, y + Math.sin(angle) * reach)) {
+    while (reach < LENGTH && !isWall(maze, x + Math.cos(angle) * reach, y + Math.sin(angle) * reach)) {
       reach += STEP
     }
     mesh.scale.setScalar(Math.min(reach, LENGTH) / LENGTH)

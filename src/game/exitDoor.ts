@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { SAFE_ZONE_RADIUS } from '../shared/config'
-import { EXIT_CELLS } from '../shared/map'
-import { SAFE_ZONE_CENTER } from '../shared/safeZone'
+import type { Maze } from '../shared/map'
+import { safeZoneCenter } from '../shared/safeZone'
 import { WALL_COLOR, WALL_HEIGHT } from './dimensions'
 
 const OPEN_COLOR = 0x55ff77
@@ -21,17 +21,22 @@ export class ExitDoor {
 
   constructor() {
     const geometry = new THREE.BoxGeometry(1, WALL_HEIGHT, 1).translate(0, WALL_HEIGHT / 2, 0)
-    this.panels = EXIT_CELLS.map(({ x, y }) => {
+    this.panels = [0, 1].map(() => {
       const panel = new THREE.Mesh(geometry, this.material)
-      panel.position.set(x + 0.5, 0, y + 0.5)
       panel.castShadow = true
       panel.receiveShadow = true
       return panel
     })
-    const [first] = EXIT_CELLS
-    this.light.position.set(first.x + 1, 1, first.y + 0.8)
-    this.zone.position.set(SAFE_ZONE_CENTER.x, 0.015, SAFE_ZONE_CENTER.y)
     this.group.add(...this.panels, this.light, this.zone)
+  }
+
+  place(maze: Maze): void {
+    maze.exit.forEach(({ x, y }, index) => this.panels[index].position.set(x + 0.5, 0, y + 0.5))
+    const [first] = maze.exit
+    this.light.position.set(first.x + 1, 1, first.y + 0.8)
+    const center = safeZoneCenter(maze)
+    this.zone.position.set(center.x, 0.015, center.y)
+    this.ratio = 1
   }
 
   sync(open: boolean, highlighted: boolean): void {

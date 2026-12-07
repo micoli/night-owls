@@ -1,5 +1,5 @@
 import { PLAYER_RADIUS } from './config'
-import { MAP_HEIGHT, MAP_WIDTH } from './map'
+import type { Maze } from './map'
 
 export type Point = { x: number; y: number }
 export type IsBlocked = (x: number, y: number) => boolean
@@ -14,7 +14,7 @@ const NEIGHBOURS = [
 
 const cellOf = ({ x, y }: Point): Point => ({ x: Math.floor(x), y: Math.floor(y) })
 const centerOf = ({ x, y }: Point): Point => ({ x: x + 0.5, y: y + 0.5 })
-const indexOf = ({ x, y }: Point) => y * MAP_WIDTH + x
+const isSameCell = (a: Point, b: Point) => a.x === b.x && a.y === b.y
 
 const canWalkStraight = (from: Point, to: Point, isBlocked: IsBlocked): boolean => {
   const steps = Math.ceil(Math.hypot(to.x - from.x, to.y - from.y) / SAMPLE_STEP)
@@ -28,13 +28,14 @@ const canWalkStraight = (from: Point, to: Point, isBlocked: IsBlocked): boolean 
 }
 
 // Breadth-first search yielding each reachable cell with the cell it was reached from.
-function* explore(origin: Point, isBlocked: IsBlocked) {
+function* explore(maze: Maze, origin: Point, isBlocked: IsBlocked) {
+  const indexOf = ({ x, y }: Point) => y * maze.width + x
   const visited = new Set([indexOf(origin)])
   const queue = [origin]
   for (const cell of queue) {
     for (const offset of NEIGHBOURS) {
       const next = { x: cell.x + offset.x, y: cell.y + offset.y }
-      if (next.x < 0 || next.y < 0 || next.x >= MAP_WIDTH || next.y >= MAP_HEIGHT) continue
+      if (next.x < 0 || next.y < 0 || next.x >= maze.width || next.y >= maze.height) continue
       if (visited.has(indexOf(next))) continue
       visited.add(indexOf(next))
       yield { cell: next, parent: cell }
@@ -44,23 +45,24 @@ function* explore(origin: Point, isBlocked: IsBlocked) {
 }
 
 export const nearestCell = (
+  maze: Maze,
   from: Point,
   isBlocked: IsBlocked,
   matches: (x: number, y: number) => boolean,
 ): Point | null => {
-  for (const { cell } of explore(cellOf(from), isBlocked)) {
+  for (const { cell } of explore(maze, cellOf(from), isBlocked)) {
     if (matches(cell.x, cell.y)) return centerOf(cell)
   }
   return null
 }
 
 // Searching from the goal, the parent of the start cell is the next step towards it.
-export const nextWaypoint = (from: Point, goal: Point, isBlocked: IsBlocked): Point => {
+export const nextWaypoint = (maze: Maze, from: Point, goal: Point, isBlocked: IsBlocked): Point => {
   const start = cellOf(from)
   const end = cellOf(goal)
-  if (indexOf(start) === indexOf(end)) return goal
-  for (const { cell, parent } of explore(end, isBlocked)) {
-    if (indexOf(cell) !== indexOf(start)) continue
+  if (isSameCell(start, end)) return goal
+  for (const { cell, parent } of explore(maze, end, isBlocked)) {
+    if (!isSameCell(cell, start)) continue
     const waypoint = centerOf(parent)
     return canWalkStraight(from, waypoint, isBlocked) ? waypoint : centerOf(start)
   }

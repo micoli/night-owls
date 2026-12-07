@@ -1,14 +1,11 @@
 import { TURN_SPEED } from './config'
 import { Discovery } from './discovery'
-import { CHARGERS, EXIT_CELLS, MAP_HEIGHT, MAP_WIDTH, isWall } from './map'
+import { isWall, type Maze } from './map'
+import { MAZES } from './mazes'
 import { nearestCell, nextWaypoint, type IsBlocked, type Point } from './path'
 import type { Input, Player, Snapshot } from './types'
 
 const IDLE: Input = { turn: 0, thrust: 0, sneak: false, flashlight: false }
-const CELLS: Point[] = Array.from({ length: MAP_WIDTH * MAP_HEIGHT }, (_, i) => ({
-  x: (i % MAP_WIDTH) + 0.5,
-  y: Math.floor(i / MAP_WIDTH) + 0.5,
-}))
 const MEMORY_SECONDS = 3
 const DANGER_RANGE = 6
 const LOW_BATTERY = 0.15
@@ -19,6 +16,12 @@ const TURN_WINDOW_SECONDS = 1 / 20
 
 const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y)
 
+const cellsOf = ({ width, height }: Maze): Point[] =>
+  Array.from({ length: width * height }, (_, i) => ({
+    x: (i % width) + 0.5,
+    y: Math.floor(i / width) + 0.5,
+  }))
+
 const closest = <T extends Point>(from: Point, points: T[]): T | undefined =>
   [...points].sort((a, b) => distance(from, a) - distance(from, b))[0]
 
@@ -27,10 +30,12 @@ export class Bot {
   private patrol: Point | null = null
   private isRecharging = false
   private readonly discovery = new Discovery()
+  private maze: Maze = MAZES[0]
 
   constructor(private readonly random: () => number = Math.random) {}
 
   think(snapshot: Snapshot, dt: number): Input {
+    this.maze = MAZES[snapshot.mazeId]
     this.discovery.update(snapshot)
     const self = snapshot.players.find((p) => p.id === snapshot.selfId)
     if (!self || self.escaped || snapshot.phase !== 'playing' || snapshot.countdown > 0) {
@@ -51,7 +56,7 @@ export class Bot {
       this.lead = { point: { x: prey.x, y: prey.y }, seconds: MEMORY_SECONDS }
       return { ...this.walk(self, prey), flashlight }
     }
-    const charger = this.isRecharging ? closest(self, this.known(CHARGERS)) : undefined
+    const charger = this.isRecharging ? closest(self, this.known(this.maze.chargers)) : undefined
     if (charger) return { ...this.walk(self, charger), flashlight: false }
     const noise = closest(self, snapshot.noises.filter((n) => n.kind !== 'seeker'))
     if (noise) this.lead = { point: { x: noise.x, y: noise.y }, seconds: MEMORY_SECONDS }
@@ -69,14 +74,14 @@ export class Bot {
     const threat = closest(self, threats)
     if (threat && distance(self, threat) < DANGER_RANGE) {
       const score = (point: Point) => distance(point, threat) - distance(point, self)
-      const floors = this.known(CELLS).filter(({ x, y }) => !isWall(x, y))
+      const floors = this.known(cellsOf(this.maze)).filter(({ x, y }) => !isWall(this.maze, x, y))
       const refuge = floors.sort((a, b) => score(b) - score(a))[0]
       this.lead = { point: refuge, seconds: MEMORY_SECONDS }
     }
     if (this.lead) return this.walk(self, this.lead.point, snapshot.exitOpen)
     // An open exit shows on every hider's minimap, discovered or not.
     if (snapshot.exitOpen) {
-      const door = closest(self, EXIT_CELLS.map(({ x, y }) => ({ x: x + 0.5, y: y + 0.5 })))!
+      const door = closest(self, this.maze.exit.map(({ x, y }) => ({ x: x + 0.5, y: y + 0.5 })))!
       return this.walk(self, door, true)
     }
     const fuse = closest(self, this.known(snapshot.fuses).filter((f) => f.progress < 1))
@@ -91,16 +96,16 @@ export class Bot {
   private readonly isKnownWall =
     (exitOpen: boolean): IsBlocked =>
     (x, y) =>
-      this.discovery.has(x, y) && isWall(x, y, exitOpen)
+      this.discovery.has(x, y) && isWall(this.maze, x, y, exitOpen)
 
   // Heads for the closest unexplored cell, then patrols at random once everything is known.
   private wander(self: Player): Point {
     const isExploring = this.patrol && !this.discovery.has(this.patrol.x, this.patrol.y)
     if (isExploring) return this.patrol!
-    const unknown = nearestCell(self, this.isKnownWall(false), (x, y) => !this.discovery.has(x, y))
+    const unknown = nearestCell(this.maze, self, this.isKnownWall(false), (x, y) => !this.discovery.has(x, y))
     if (unknown) return (this.patrol = unknown)
     if (!this.patrol || distance(self, this.patrol) < REACHED) {
-      const floors = CELLS.filter(({ x, y }) => !isWall(x, y))
+      const floors = cellsOf(this.maze).filter(({ x, y }) => !isWall(this.maze, x, y))
       this.patrol = floors[Math.floor(this.random() * floors.length)]
     }
     return this.patrol
@@ -108,7 +113,7 @@ export class Bot {
 
   private walk(self: Player, goal: Point, exitOpen = false): Input {
     if (distance(self, goal) < REACHED / 2) return IDLE
-    const waypoint = nextWaypoint(self, goal, this.isKnownWall(exitOpen))
+    const waypoint = nextWaypoint(this.maze, self, goal, this.isKnownWall(exitOpen))
     const bearing = Math.atan2(waypoint.y - self.y, waypoint.x - self.x)
     const error = Math.atan2(Math.sin(bearing - self.angle), Math.cos(bearing - self.angle))
     const turn = Math.max(-1, Math.min(1, error / (TURN_SPEED * TURN_WINDOW_SECONDS)))
