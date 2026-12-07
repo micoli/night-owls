@@ -17,5 +17,5 @@ export interface TransportHandlers {
 export interface Transport {
   listen: (handlers: TransportHandlers) => void
   send: (message: Message, target?: string) => void
-  leave: () => void
+  leave: () => void | Promise<void>
 }

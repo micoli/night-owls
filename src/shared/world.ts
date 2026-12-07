@@ -24,6 +24,7 @@ export class World {
   timeLeft = config.ROUND_SECONDS
   winner: Role | null = null
   revealAll = false
+  chooseSeeker = (participants: string[]) => Math.floor(Math.random() * participants.length)
   fuses = createFuses()
   readonly players = new Map<string, Player>()
   private readonly inputs = new Map<string, Input>()
@@ -64,7 +65,7 @@ export class World {
 
   start(seekerIndex?: number, participants: string[] = [...this.players.keys()]): void {
     if (participants.length < 2) return
-    const seekerId = participants[seekerIndex ?? Math.floor(Math.random() * participants.length)]
+    const seekerId = participants[seekerIndex ?? this.chooseSeeker(participants)]
     this.phase = 'playing'
     this.winner = null
     this.countdown = config.COUNTDOWN_SECONDS

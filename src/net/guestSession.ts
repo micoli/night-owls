@@ -46,7 +46,7 @@ export class GuestSession implements Session {
     this.transport.send({ type: 'accept' }, this.hostId)
   }
 
-  leave(): void {
-    this.transport.leave()
+  leave() {
+    return this.transport.leave()
   }
 }

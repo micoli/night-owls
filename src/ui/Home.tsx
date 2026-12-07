@@ -1,11 +1,15 @@
 import { useI18n } from '../i18n/language'
 import { useState, type FormEvent, type PointerEvent } from 'react'
+import type { Role } from '../shared/types'
 import { HowToPlay } from './HowToPlay'
 import { LanguageSwitch } from './LanguageSwitch'
+import { loadPlayerName, savePlayerName } from './playerName'
 import './home.css'
 
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
 const CODE_LENGTH = 6
+// Long enough for any generated name.
+const NAME_LENGTH = 32
 
 const createCode = () =>
   Array.from(crypto.getRandomValues(new Uint8Array(CODE_LENGTH)))
@@ -18,15 +22,22 @@ const aimTorch = ({ currentTarget, clientX, clientY }: PointerEvent<HTMLElement>
 }
 
 interface Props {
+  onSolo: (name: string, role: Role) => void
   onCreate: (name: string, code: string) => void
   onJoin: (name: string, code: string) => void
 }
 
-export const Home = ({ onCreate, onJoin }: Props) => {
+export const Home = ({ onSolo, onCreate, onJoin }: Props) => {
   const { t } = useI18n()
-  const [name, setName] = useState('')
+  const [savedName] = useState(loadPlayerName)
+  const [name, setName] = useState(savedName)
   const [code, setCode] = useState('')
-  const playerName = name.trim() || t.defaultName
+  const playerName = name.trim() || savedName
+
+  const rename = (value: string) => {
+    setName(value)
+    savePlayerName(value)
+  }
 
   const join = (event: FormEvent) => {
     event.preventDefault()
@@ -47,7 +58,7 @@ export const Home = ({ onCreate, onJoin }: Props) => {
       <section className="home-card">
         <label>
           {t.nickname}
-          <input value={name} placeholder={t.defaultName} maxLength={16} onChange={(e) => setName(e.target.value)} />
+          <input value={name} placeholder={savedName} maxLength={NAME_LENGTH} onChange={(e) => rename(e.target.value)} />
         </label>
         <button className="start-button" onClick={() => onCreate(playerName, createCode())}>
           ▶ {t.createGame}
@@ -65,6 +76,15 @@ export const Home = ({ onCreate, onJoin }: Props) => {
           />
           <button disabled={code.length !== CODE_LENGTH}>{t.join}</button>
         </form>
+        <span className="home-separator">{t.soloTitle}</span>
+        <div className="home-solo">
+          <button className="hider" onClick={() => onSolo(playerName, 'hider')}>
+            {t.soloHide}
+          </button>
+          <button className="seeker" onClick={() => onSolo(playerName, 'seeker')}>
+            {t.soloSeek}
+          </button>
+        </div>
       </section>
 
       <HowToPlay />

@@ -50,3 +50,4 @@ a { color: #9fc4ff; }
 .language-switch button { padding: 3px 9px; font-size: 12px; font-weight: 700; cursor: pointer; color: #a9a9bd; background: transparent; border: 1px solid #ffffff33; border-radius: 6px; }
 .language-switch button[aria-pressed='true'] { color: #1a1400; background: #ffd866; border-color: #ffd866; }
 .home > .language-switch { position: absolute; top: 12px; right: 12px; }
+.result-card .start-button { max-width: 100%; white-space: normal; padding-inline: 18px; font-size: 15px; }

@@ -16,8 +16,6 @@ export const createTrysteroTransport = (code: string): Transport => {
     send: (message, target) => {
       void action.send(message, { target })
     },
-    leave: () => {
-      void room.leave()
-    },
+    leave: () => room.leave(),
   }
 }

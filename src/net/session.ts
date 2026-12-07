@@ -5,5 +5,5 @@ export interface Session {
   sendInput: (input: Input) => void
   start: () => void
   accept: () => void
-  leave: () => void
+  leave: () => void | Promise<void>
 }

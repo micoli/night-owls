@@ -2,26 +2,30 @@ import { useState } from 'react'
 import { GuestSession } from '../net/guestSession'
 import { HostSession } from '../net/hostSession'
 import type { Session } from '../net/session'
+import { createSoloSession } from '../net/soloSession'
 import { createTrysteroTransport } from '../net/trysteroTransport'
 import { DebugGrid } from './DebugGrid'
 import { GameScreen } from './GameScreen'
 import { Home } from './Home'
+import { useI18n } from '../i18n/language'
 
 const debugPlayers = Number(new URLSearchParams(location.search).get('debug'))
 
 export const App = () => {
-  const [game, setGame] = useState<{ session: Session; code: string } | null>(null)
+  const { t } = useI18n()
+  const [game, setGame] = useState<{ session: Session; code: string; guestName?: string } | null>(null)
 
   if (debugPlayers) return <DebugGrid count={Math.min(Math.max(debugPlayers, 2), 4)} />
 
   if (!game) {
     return (
       <Home
+        onSolo={(name, role) => setGame({ code: t.solo, session: createSoloSession(name, role) })}
         onCreate={(name, code) =>
           setGame({ code, session: new HostSession(createTrysteroTransport(code), name) })
         }
         onJoin={(name, code) =>
-          setGame({ code, session: new GuestSession(createTrysteroTransport(code), name) })
+          setGame({ code, guestName: name, session: new GuestSession(createTrysteroTransport(code), name) })
         }
       />
     )
@@ -32,9 +36,23 @@ export const App = () => {
     setGame(null)
   }
 
+  const { code, guestName } = game
+
+  const hostSameCode = async () => {
+    // The room must be fully left before it can be joined again.
+    await game.session.leave()
+    setGame({ code, session: new HostSession(createTrysteroTransport(code), guestName!) })
+  }
+
   return (
     <main className="fullscreen">
-      <GameScreen session={game.session} code={game.code} active onQuit={quit} />
+      <GameScreen
+        session={game.session}
+        code={code}
+        active
+        onQuit={quit}
+        onHost={guestName ? hostSameCode : undefined}
+      />
     </main>
   )
 }

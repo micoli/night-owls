@@ -11,7 +11,14 @@ interface Props {
 
 export const Hud = ({ snapshot, code, onQuit }: Props) => {
   const { t } = useI18n()
-  if (!snapshot) return <div className="hud">{t.connecting(code)}</div>
+  if (!snapshot) {
+    return (
+      <div className="hud">
+        <span>{t.connecting(code)}</span>
+        {onQuit && <button onClick={onQuit}>{t.quit}</button>}
+      </div>
+    )
+  }
 
   const self = snapshot.roster.find((p) => p.id === snapshot.selfId)
   const hiders = snapshot.roster.filter((p) => p.role === 'hider' && !p.escaped && !p.sittingOut).length

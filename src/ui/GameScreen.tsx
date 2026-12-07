@@ -5,6 +5,7 @@ import type { Session } from '../net/session'
 import type { Snapshot } from '../shared/types'
 import { Countdown } from './Countdown'
 import { ExposureGauge } from './ExposureGauge'
+import { GameNotFound } from './GameNotFound'
 import { Hud } from './Hud'
 import { MiniMap } from './MiniMap'
 import { Notices } from './Notices'
@@ -20,10 +21,11 @@ interface Props {
   active: boolean
   daylight?: boolean
   onQuit?: () => void
+  onHost?: () => void
   onFocus?: () => void
 }
 
-export const GameScreen = ({ session, code, active, daylight = false, onQuit, onFocus }: Props) => {
+export const GameScreen = ({ session, code, active, daylight = false, onQuit, onHost, onFocus }: Props) => {
   const containerRef = useRef<HTMLDivElement>(null)
   const rendererRef = useRef<GameRenderer>(null)
   const activeRef = useRef(active)
@@ -71,6 +73,7 @@ export const GameScreen = ({ session, code, active, daylight = false, onQuit, on
       <div className={`role-frame ${role}`} />
       {snapshot && <Notices snapshot={snapshot} />}
       <Hud snapshot={snapshot} code={code} onQuit={onQuit} />
+      {!snapshot && onHost && <GameNotFound code={code} onCreate={onHost} onBack={onQuit} />}
       {snapshot?.readyCheck && (
         <ReadyCheck {...snapshot.readyCheck} onAccept={() => session.accept()} />
       )}

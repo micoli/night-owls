@@ -55,9 +55,9 @@ export class HostSession implements Session {
     this.world.accept(HOST_ID)
   }
 
-  leave(): void {
+  leave() {
     this.stopTicker()
-    this.transport.leave()
+    return this.transport.leave()
   }
 
   private tick(): void {
