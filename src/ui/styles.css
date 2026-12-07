@@ -12,12 +12,6 @@ a { color: #9fc4ff; }
 .viewport { position: absolute; inset: 0; overflow: hidden; }
 .minimap { position: absolute; top: 8px; right: 8px; width: min(144px, 35%); background: #000a; border-radius: 6px; pointer-events: none; }
 .hud { position: absolute; top: 8px; left: 8px; max-width: calc(100% - min(144px, 35%) - 24px); display: flex; flex-wrap: wrap; gap: 12px; align-items: center; padding: 6px 10px; background: #000a; border-radius: 6px; font-size: 13px; }
-.battery { display: flex; align-items: center; gap: 6px; }
-.battery span { min-width: 5ch; font-variant-numeric: tabular-nums; }
-.battery-bar { width: 70px; height: 10px; border: 1px solid #e8e8f0; border-radius: 3px; overflow: hidden; }
-.battery-bar div { height: 100%; background: #ffd866; }
-.battery.low .battery-bar div { background: #ff5544; }
-.battery.low span { color: #ff5544; }
 .countdown { position: absolute; inset: 0; display: grid; place-items: center; font-size: 96px; font-weight: 700; color: #ffd866; text-shadow: 0 0 24px #000; pointer-events: none; }
 .notices .stun-notice { color: #ffd866; white-space: nowrap; }
 .exposure { position: absolute; bottom: 64px; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 4px; color: #ff5544; white-space: nowrap; text-shadow: 0 0 6px #000; pointer-events: none; }
@@ -45,3 +39,12 @@ a { color: #9fc4ff; }
 .role-frame.hider { border-color: #44ccff; box-shadow: inset 0 0 24px #44ccff55; }
 .notices { position: absolute; top: 66.7%; left: 8px; right: 8px; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; pointer-events: none; }
 .notices strong { padding: 8px 14px; background: #000c; border-radius: 6px; }
+.battery { --tone: #34c759; display: flex; align-items: center; gap: 9px; }
+.battery.medium { --tone: #ffcc00; }
+.battery.low { --tone: #ff3b30; }
+.battery-body { display: flex; gap: 2px; position: relative; width: 44px; height: 21px; padding: 2px; border: 2px solid #e8e8f0aa; border-radius: 7px; }
+.battery-body::after { content: ''; position: absolute; top: 50%; right: -6px; width: 3px; height: 8px; transform: translateY(-50%); background: #e8e8f0aa; border-radius: 0 3px 3px 0; }
+.battery span { min-width: 5ch; font-weight: 700; font-variant-numeric: tabular-nums; }
+.battery.low span { color: var(--tone); }
+.battery-bar { flex: 1; border-radius: 2px; }
+.battery-bar.lit { background: var(--tone); }
