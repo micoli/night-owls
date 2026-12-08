@@ -14,6 +14,9 @@ const seededRandom = () => {
   return () => (seed = (seed * 48271) % 2147483647) / 2147483647
 }
 
+// Inside the wall corner, an idle seeker neither sees nor scares the hider.
+const OUT_OF_THE_WAY = { x: 0.5, y: 0.5 }
+
 const play = (seekerIndex: number, botIds: string[], seconds: number, hiderSpawn?: { x: number; y: number }, mazeId = 0) => {
   const world = new World()
   world.chooseMaze = () => mazeId
@@ -21,6 +24,7 @@ const play = (seekerIndex: number, botIds: string[], seconds: number, hiderSpawn
   world.add('hider', 'B')
   world.start(seekerIndex)
   if (hiderSpawn) Object.assign(world.players.get('hider')!, hiderSpawn)
+  if (!botIds.includes('seeker')) Object.assign(world.players.get('seeker')!, OUT_OF_THE_WAY)
   const bots = botIds.map((id) => ({ id, bot: new Bot(seededRandom()) }))
   for (let time = 0; time < seconds && world.phase === 'playing'; time += DT) {
     bots.forEach(({ id, bot }) => world.setInput(id, bot.think(world.snapshotFor(id), DT)))

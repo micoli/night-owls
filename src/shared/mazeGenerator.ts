@@ -7,7 +7,6 @@ const ATTEMPTS = 2000
 const SPAWN_COUNT = 8
 const FUSE_COUNT = 5
 const CHARGER_COUNT = 3
-const EXIT_POSITION = 0.65
 
 type Random = () => number
 
@@ -60,6 +59,24 @@ const buildGrid = (width: number, height: number, random: Random): boolean[][] =
   return grid
 }
 
+// Every pair of outer wall cells with floor behind it, grouped by side.
+const exitCandidates = (grid: boolean[][]): Spot[][][] => {
+  const height = grid.length
+  const width = grid[0].length
+  const along = (length: number, cell: (i: number) => Spot, inward: Spot): Spot[][] =>
+    Array.from({ length: length - 3 }, (_, i) => [cell(i + 1), cell(i + 2)]).filter((exit) =>
+      exit.every(({ x, y }) => !grid[y + inward.y][x + inward.x]),
+    )
+  return [
+    along(width, (x) => ({ x, y: 0 }), { x: 0, y: 1 }),
+    along(width, (x) => ({ x, y: height - 1 }), { x: 0, y: -1 }),
+    along(height, (y) => ({ x: 0, y }), { x: 1, y: 0 }),
+    along(height, (y) => ({ x: width - 1, y }), { x: -1, y: 0 }),
+  ]
+}
+
+const pick = <T>(items: T[], random: Random): T => items[Math.floor(random() * items.length)]
+
 // Each pick is the candidate farthest from everything already placed.
 const spread = (candidates: Spot[], taken: Spot[], count: number): Spot[] => {
   const picked: Spot[] = []
@@ -72,17 +89,15 @@ const spread = (candidates: Spot[], taken: Spot[], count: number): Spot[] => {
 }
 
 export const generateMaze = (name: Maze['name'], width: number, height: number, seed: number): Maze => {
-  const grid = buildGrid(width, height, createRandom(seed))
-  const preferred = Math.floor(width * EXIT_POSITION)
-  const [exitX] = Array.from({ length: width - 3 }, (_, i) => i + 1)
-    .filter((x) => !grid[1][x] && !grid[1][x + 1])
-    .sort((a, b) => Math.abs(a - preferred) - Math.abs(b - preferred))
-  const exit = [{ x: exitX, y: 0 }, { x: exitX + 1, y: 0 }]
+  const random = createRandom(seed)
+  const grid = buildGrid(width, height, random)
+  const sides = exitCandidates(grid).filter((side) => side.length > 0)
+  const exit = pick(pick(sides, random), random)
   const floors = grid.flatMap((row, y) =>
     row.flatMap((wall, x) => (wall ? [] : [{ x: x + 0.5, y: y + 0.5 }])),
   )
   const spawns = [floors[0], ...spread(floors, [floors[0]], SPAWN_COUNT - 1)]
-  const center = safeZoneCenter({ exit })
+  const center = safeZoneCenter({ exit, width, height })
   const outsideSafeZone = floors.filter(
     (spot) => Math.hypot(spot.x - center.x, spot.y - center.y) > SAFE_ZONE_RADIUS + 1,
   )

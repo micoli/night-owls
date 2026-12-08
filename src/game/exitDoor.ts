@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { SAFE_ZONE_RADIUS } from '../shared/config'
 import type { Maze } from '../shared/map'
-import { safeZoneCenter } from '../shared/safeZone'
+import { exitInward, safeZoneCenter } from '../shared/safeZone'
 import { WALL_COLOR, WALL_HEIGHT } from './dimensions'
 
 const OPEN_COLOR = 0x55ff77
@@ -32,9 +32,10 @@ export class ExitDoor {
 
   place(maze: Maze): void {
     maze.exit.forEach(({ x, y }, index) => this.panels[index].position.set(x + 0.5, 0, y + 0.5))
-    const [first] = maze.exit
-    this.light.position.set(first.x + 1, 1, first.y + 0.8)
+    const inward = exitInward(maze)
     const center = safeZoneCenter(maze)
+    this.light.position.set(center.x - inward.x * 0.2, 1, center.y - inward.y * 0.2)
+    this.zone.rotation.y = Math.atan2(inward.x, inward.y)
     this.zone.position.set(center.x, 0.015, center.y)
     this.ratio = 1
   }
