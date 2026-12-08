@@ -23,10 +23,13 @@ Anyone can pick the mode between two rounds.
 | Contagion | becomes a seeker | 1 |
 | Prison | is locked in a cell, in the middle of the maze | 1 for up to 4 players, 2 beyond |
 | Free for all | restarts elsewhere | none: everyone hunts everyone |
+| Armed prey | becomes a seeker | 1 |
 
 In Prison mode, a free hider staying 3 s by the cell, with no seeker around, frees every inmate. Freed hiders cannot be caught for 3 s. The seekers win as soon as no hider is left free.
 
 Free for all has no teams, fuses or exit. Lighting a player for 1.2 s scores 20 points; contact alone does nothing. The caught player restarts far from the others, protected for 3 s. The best score of the round wins when time runs out, and earns 100 points.
+
+Armed prey is Contagion with a flash for the hiders: it blinds every seeker within 4 cells and in sight for 2.5 s. Blinded seekers cannot move, light or catch. A flash costs half the battery, needs 6 s before the next one, and everyone hears it.
 
 ### Worth knowing
 
@@ -53,6 +56,7 @@ Scores add up from one round to the next.
 | Move | `W` `A` `S` `D` or arrows (`Z` `Q` `S` `D` on AZERTY) | Pad, bottom left |
 | Walk silently | `Shift` | Push the pad gently |
 | Flashlight | `Space` | Button, bottom right |
+| Flash (Armed prey) | `E` | ⚡ button |
 
 With the keyboard, left and right turn the character. With the pad, the character heads where you push.
 

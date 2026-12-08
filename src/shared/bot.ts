@@ -1,5 +1,6 @@
-import { TURN_SPEED } from './config'
+import { FLASH_RANGE, TURN_SPEED } from './config'
 import { Discovery } from './discovery'
+import { canFlash } from './flash'
 import { isWall, type Maze } from './map'
 import { MAZES } from './mazes'
 import { nearestCell, nextWaypoint, type IsBlocked, type Point } from './path'
@@ -14,6 +15,7 @@ const AIM_TOLERANCE = 0.5
 const REACHED = 0.4
 const TURN_WINDOW_SECONDS = 1 / 20
 const OWN_NOISE_RANGE = 1.5
+const FLASH_TRIGGER_RANGE = FLASH_RANGE * 0.75
 
 const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y)
 
@@ -46,7 +48,8 @@ export class Bot {
     }
     if (this.lead && (this.lead.seconds -= dt) <= 0) this.lead = null
     const isHunting = self.role === 'seeker' || snapshot.mode === 'freeForAll'
-    return isHunting ? this.seek(self, snapshot) : this.hide(self, snapshot)
+    if (isHunting) return this.seek(self, snapshot)
+    return { ...this.hide(self, snapshot), flash: this.shouldFlash(self, snapshot) }
   }
 
   private seek(self: Player, snapshot: Snapshot): Input {
@@ -76,6 +79,11 @@ export class Bot {
   private isPrey(other: Player, self: Player, { mode }: Snapshot): boolean {
     if (mode === 'freeForAll') return other.id !== self.id && other.immunity === 0
     return other.role === 'hider' && !other.jailed
+  }
+
+  private shouldFlash(self: Player, { mode, players }: Snapshot): boolean {
+    if (mode !== 'armedPrey' || !canFlash(self)) return false
+    return players.some((p) => p.role === 'seeker' && p.blinded === 0 && distance(self, p) < FLASH_TRIGGER_RANGE)
   }
 
   private hide(self: Player, snapshot: Snapshot): Input {

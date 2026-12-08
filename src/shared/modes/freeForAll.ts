@@ -4,6 +4,7 @@ import type { ModeRules } from './modeRules'
 export const freeForAll: ModeRules = {
   hasTeams: false,
   hasJail: false,
+  hasFlash: false,
   seekerCount: () => 0,
   capture: (target, { respawn: { x, y } }) =>
     Object.assign(target, {

@@ -1,7 +1,7 @@
 export type Role = 'seeker' | 'hider'
 export type Phase = 'lobby' | 'playing' | 'over'
 export type NoiseKind = Role | 'fuse'
-export type GameMode = 'contagion' | 'prison' | 'freeForAll'
+export type GameMode = 'contagion' | 'prison' | 'freeForAll' | 'armedPrey'
 // 'everyone' ends a round without teams, ranked by score.
 export type Winner = Role | 'everyone'
 
@@ -10,6 +10,7 @@ export interface Input {
   thrust: number
   sneak: boolean
   flashlight: boolean
+  flash?: boolean
 }
 
 export interface Player {
@@ -28,6 +29,8 @@ export interface Player {
   jailed: boolean
   // Seconds during which a freed hider cannot be caught.
   immunity: number
+  blinded: number
+  flashCooldown: number
   // Kept from one round to the next.
   score: number
   roundScore: number

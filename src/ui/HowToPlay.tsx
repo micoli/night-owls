@@ -20,6 +20,9 @@ export const HowToPlay = () => {
     <p className="mode-rules">
       <strong>{t.modes.freeForAll.name}</strong> : {t.freeForAllRules}
     </p>
+    <p className="mode-rules">
+      <strong>{t.modes.armedPrey.name}</strong> : {t.armedPreyRules(config.FLASH_BLIND_SECONDS)}
+    </p>
     <dl>
       <dt>{t.turnKeys}</dt>
       <dd>{t.turn}</dd>
@@ -29,6 +32,8 @@ export const HowToPlay = () => {
       <dd>{t.sneak}</dd>
       <dt>{t.flashlightKey}</dt>
       <dd>{t.flashlight}</dd>
+      <dt>E</dt>
+      <dd>{t.flash}</dd>
     </dl>
   </section>
   )

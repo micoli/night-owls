@@ -75,8 +75,10 @@ describe('Bot', () => {
     world.add('target', 'B')
     world.setMode('freeForAll')
     world.start()
+    Object.assign(world.players.get('bot')!, { x: 1.5, y: 1.5 })
+    Object.assign(world.players.get('target')!, { x: 5.5, y: 1.5 })
     const bot = new Bot(seededRandom())
-    for (let time = 0; time < 120; time += DT) {
+    for (let time = 0; time < 10; time += DT) {
       world.setInput('bot', bot.think(world.snapshotFor('bot'), DT))
       world.step(DT)
     }

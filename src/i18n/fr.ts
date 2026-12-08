@@ -45,7 +45,15 @@ export const fr = {
     contagion: { name: 'Contagion', hint: 'Un caché attrapé devient chercheur.' },
     prison: { name: 'Prison', hint: 'Un caché attrapé est enfermé ; un allié peut le libérer.' },
     freeForAll: { name: 'Chacun pour soi', hint: 'Éclairez les autres pour marquer. Le meilleur score gagne.' },
+    armedPrey: { name: 'Proie armée', hint: 'Comme Contagion, mais les cachés peuvent éblouir les chercheurs.' },
   },
+  armedPreyRules: (seconds: number) =>
+    `comme Contagion, mais un flash (touche E) éblouit les chercheurs proches pendant ${seconds.toLocaleString('fr')} s, au prix d’une demi-batterie.`,
+  flash: 'flash',
+  flashReady: 'Flash prêt (E)',
+  flashCooling: (seconds: number) => `Flash dans ${seconds} s`,
+  flashEmpty: 'Flash : batterie insuffisante',
+  blindedNotice: 'Ébloui !',
   freeForAllRules:
     'pas d’équipes. Éclairer un joueur rapporte des points et le renvoie ailleurs. Meilleur score au chrono.',
   championsWin: (names: string) => `Victoire de ${names}`,

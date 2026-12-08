@@ -60,9 +60,9 @@ a { color: #9fc4ff; }
 .result-card li strong { text-align: right; }
 .invite-button { padding: 3px 10px; cursor: pointer; font-weight: 700; letter-spacing: 0.08em; color: #ffd866; background: #ffd8661a; border: 1px solid #ffd86688; border-radius: 6px; }
 .invite-button:hover { color: #1a1400; background: #ffd866; }
-.mode-switch { display: flex; flex-direction: column; align-items: center; gap: 6px; max-width: min(340px, 100%); text-align: center; }
-.mode-switch div { flex-wrap: wrap; justify-content: center; display: flex; gap: 4px; padding: 3px; background: #000c; border: 1px solid #ffffff33; border-radius: 999px; }
-.mode-switch button { white-space: nowrap; pointer-events: auto; cursor: pointer; padding: 6px 12px; font-weight: 700; color: #a9a9bd; background: transparent; border: 0; border-radius: 999px; }
+.mode-switch { display: flex; flex-direction: column; align-items: center; gap: 6px; max-width: min(300px, calc(100% - 32px)); text-align: center; }
+.mode-switch div { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; padding: 3px; background: #000c; border: 1px solid #ffffff33; border-radius: 14px; }
+.mode-switch button { pointer-events: auto; cursor: pointer; padding: 5px 10px; font-size: 13px; font-weight: 700; white-space: nowrap; color: #a9a9bd; background: transparent; border: 0; border-radius: 11px; }
 .mode-switch button[aria-pressed='true'] { color: #1a1400; background: #ffd866; text-shadow: none; }
 .share-button { pointer-events: auto; cursor: pointer; padding: 8px 22px; font-weight: 700; color: #ffd866; background: #000a; border: 1px solid #ffd86688; border-radius: 999px; }
 .share-button:hover { color: #1a1400; background: #ffd866; }
@@ -79,6 +79,9 @@ a { color: #9fc4ff; }
 .touch-pad div { position: absolute; width: 30%; height: 30%; transform: translate(-50%, -50%); background: #e8e8f0cc; border-radius: 50%; pointer-events: none; }
 .flashlight-button { right: 16px; width: 76px; height: 76px; font-size: 34px; filter: grayscale(1); }
 .flashlight-button[aria-pressed='true'] { filter: none; background: #ffd86633; border-color: #ffd866; }
+.flash-button { position: absolute; right: 24px; bottom: calc(132px + env(safe-area-inset-bottom)); width: 60px; height: 60px; font-size: 28px; touch-action: none; user-select: none; -webkit-user-select: none; opacity: 0.6; background: #ffd86633; border: 1px dashed #ffd866; border-radius: 50%; }
+.flash-button:disabled { opacity: 0.2; filter: grayscale(1); }
+.flash-overlay { position: absolute; inset: 0; background: #fff; pointer-events: none; }
 @media (hover: none) and (pointer: coarse) {
   .exposure { bottom: 200px; }
   .screen { touch-action: none; }

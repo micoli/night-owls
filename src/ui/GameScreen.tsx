@@ -1,13 +1,16 @@
 import { useEffect, useRef, useState } from 'react'
-import { onFlashlightToggle, readKeyboard } from '../game/keyboard'
+import { onFlashlightToggle, onFlashPress, readKeyboard } from '../game/keyboard'
 import { GameRenderer } from '../game/renderer'
 import { isPushed, stickInput, type Stick } from '../game/stickInput'
 import type { Session } from '../net/session'
+import { canFlash } from '../shared/flash'
 import type { Snapshot } from '../shared/types'
 import { ConnectingNotice } from './ConnectingNotice'
 import { Countdown } from './Countdown'
 import { ExposureGauge } from './ExposureGauge'
+import { FlashButton } from './FlashButton'
 import { FlashlightButton } from './FlashlightButton'
+import { FlashOverlay } from './FlashOverlay'
 import { GameNotFound } from './GameNotFound'
 import { Hud } from './Hud'
 import { MazeName } from './MazeName'
@@ -39,6 +42,7 @@ export const GameScreen = ({ session, code, active, daylight = false, shareable,
   const activeRef = useRef(active)
   const stickRef = useRef<Stick>({ x: 0, y: 0 })
   const flashlightRef = useRef(false)
+  const flashRef = useRef(false)
   const [flashlight, setFlashlight] = useState(false)
   const isTouch = useTouchDevice()
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null)
@@ -68,15 +72,20 @@ export const GameScreen = ({ session, code, active, daylight = false, shareable,
     const stopToggle = onFlashlightToggle(() => {
       if (activeRef.current) toggleFlashlight()
     })
+    const stopFlash = onFlashPress(() => {
+      if (activeRef.current) flashRef.current = true
+    })
     const timer = setInterval(() => {
       const keys = activeRef.current ? readKeyboard() : { turn: 0, thrust: 0, sneak: false }
       const stick = stickRef.current
       const movement = isPushed(stick) ? stickInput(stick, angle) : keys
-      session.sendInput({ ...movement, flashlight: flashlightRef.current })
+      session.sendInput({ ...movement, flashlight: flashlightRef.current, flash: flashRef.current })
+      flashRef.current = false
     }, INPUT_MS)
     return () => {
       clearInterval(timer)
       stopToggle()
+      stopFlash()
       unsubscribe()
       renderer.dispose()
     }
@@ -95,6 +104,7 @@ export const GameScreen = ({ session, code, active, daylight = false, shareable,
       {snapshot && <MiniMap snapshot={snapshot} />}
       {!!snapshot?.countdown && <Countdown seconds={snapshot.countdown} />}
       {exposure > 0 && <ExposureGauge exposure={exposure} />}
+      {snapshot?.phase === 'playing' && self && <FlashOverlay player={self} />}
       <div className={`role-frame ${role}`} />
       {snapshot ? <Notices snapshot={snapshot} /> : <ConnectingNotice code={code} />}
       {snapshot?.phase === 'playing' && <MazeName mazeId={snapshot.mazeId} />}
@@ -103,6 +113,9 @@ export const GameScreen = ({ session, code, active, daylight = false, shareable,
         <>
           <TouchPad onChange={(stick) => (stickRef.current = stick)} />
           <FlashlightButton on={flashlight} onToggle={toggleFlashlight} />
+          {snapshot.mode === 'armedPrey' && self?.role === 'hider' && (
+            <FlashButton ready={canFlash(self)} onFlash={() => (flashRef.current = true)} />
+          )}
         </>
       )}
       {!snapshot && onHost && <GameNotFound code={code} onCreate={onHost} onBack={onQuit} />}

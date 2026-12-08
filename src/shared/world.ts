@@ -1,4 +1,5 @@
 import * as config from './config'
+import { canFlash, fireFlash } from './flash'
 import { Jail, jailSpot } from './jail'
 import { isExit, type Maze } from './map'
 import { MAZES } from './mazes'
@@ -21,7 +22,7 @@ const isActive = (player: Player) => !player.escaped && !player.sittingOut
 
 const isFree = (player: Player) => isActive(player) && !player.jailed
 
-const freshState = { sittingOut: false, battery: 1, escaped: false, exposure: 0, flashlight: false, angle: 0, jailed: false, immunity: 0, roundScore: 0 }
+const freshState = { sittingOut: false, battery: 1, escaped: false, exposure: 0, flashlight: false, angle: 0, jailed: false, immunity: 0, roundScore: 0, blinded: 0, flashCooldown: 0 }
 
 export class World {
   phase: Phase = 'lobby'
@@ -38,6 +39,8 @@ export class World {
     (current + 1 + Math.floor(Math.random() * (MAZES.length - 1))) % MAZES.length
   readonly players = new Map<string, Player>()
   private readonly inputs = new Map<string, Input>()
+  // Kept apart from the inputs, so that a short press is never overwritten before the next step.
+  private readonly flashRequests = new Set<string>()
   private readyCheck: { secondsLeft: number; accepted: Set<string> } | null = null
   private readonly noises = new NoiseField()
 
@@ -73,6 +76,7 @@ export class World {
 
   setInput(id: string, input: Input): void {
     this.inputs.set(id, input)
+    if (input.flash) this.flashRequests.add(id)
   }
 
   // Players who do not accept in time sit the round out, so nobody can hold the others back.
@@ -102,6 +106,7 @@ export class World {
     const cell = jailSpot(this.maze)
     this.jail = rules.hasJail ? new Jail(cell.x, cell.y) : null
     this.noises.clear()
+    this.flashRequests.clear()
     ;[...this.players.values()].forEach((player, index) => {
       const isSeeker = seekerIds.includes(player.id)
       Object.assign(player, this.maze.spawns[index], freshState, {
@@ -124,6 +129,7 @@ export class World {
     })
     if (this.phase !== 'playing') return
     this.timeLeft = Math.max(0, this.timeLeft - dt)
+    this.stepFlashes()
     this.infect(dt)
     this.stepJail(dt)
     this.players.forEach((player) => this.tryEscape(player))
@@ -183,6 +189,8 @@ export class World {
     const input = this.inputs.get(player.id) ?? IDLE
     player.stun = Math.max(0, player.stun - dt)
     player.immunity = Math.max(0, player.immunity - dt)
+    player.blinded = Math.max(0, player.blinded - dt)
+    player.flashCooldown = Math.max(0, player.flashCooldown - dt)
     this.updateBattery(player, input, dt)
     if (this.phase !== 'playing') return
     player.angle += input.turn * config.TURN_SPEED * dt
@@ -265,6 +273,19 @@ export class World {
     const others = [...this.players.values()].filter((p) => p !== target && isActive(p))
     const clearance = (spawn: Point) => Math.min(...others.map((p) => Math.hypot(p.x - spawn.x, p.y - spawn.y)))
     return this.maze.spawns.reduce((best, spawn) => (clearance(spawn) > clearance(best) ? spawn : best))
+  }
+
+  private stepFlashes(): void {
+    const requests = [...this.flashRequests]
+    this.flashRequests.clear()
+    if (!this.rules.hasFlash) return
+    requests.forEach((id) => {
+      const source = this.players.get(id)
+      if (!source || !canFlash(source)) return
+      fireFlash(this.maze, source, [...this.players.values()])
+      // Everyone hears the flash, which gives its author away.
+      this.noises.emit(`flash-${id}`, 'fuse', source)
+    })
   }
 
   private stepJail(dt: number): void {

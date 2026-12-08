@@ -37,6 +37,11 @@ export const RESCUE_IMMUNITY_SECONDS = 3
 export const RESPAWN_STUN_SECONDS = 1.5
 export const RESPAWN_IMMUNITY_SECONDS = 3
 
+export const FLASH_RANGE = 4
+export const FLASH_BLIND_SECONDS = 2.5
+export const FLASH_BATTERY_COST = 0.5
+export const FLASH_COOLDOWN_SECONDS = 6
+
 export const MAX_PLAYERS = 8
 export const WIN_POINTS = 100
 export const FUSE_POINTS = 15
