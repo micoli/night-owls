@@ -1,8 +1,15 @@
 import { useI18n } from '../i18n/language'
+import { InviteButton } from './InviteButton'
 
 const MIN_PLAYERS = 2
 
-export const StartButton = ({ players, onStart }: { players: number; onStart: () => void }) => {
+interface Props {
+  players: number
+  shareCode?: string
+  onStart: () => void
+}
+
+export const StartButton = ({ players, shareCode, onStart }: Props) => {
   const { t } = useI18n()
   const isWaiting = players < MIN_PLAYERS
 
@@ -12,6 +19,11 @@ export const StartButton = ({ players, onStart }: { players: number; onStart: ()
         ▶ {t.startRound}
       </button>
       {isWaiting && <span>{t.waitingSecondPlayer}</span>}
+      {shareCode && (
+        <InviteButton code={shareCode} className="share-button">
+          {t.share}
+        </InviteButton>
+      )}
     </div>
   )
 }

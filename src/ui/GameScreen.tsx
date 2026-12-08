@@ -113,7 +113,11 @@ export const GameScreen = ({ session, code, active, daylight = false, shareable,
         />
       )}
       {snapshot?.phase === 'lobby' && !snapshot.readyCheck && (
-        <StartButton players={snapshot.roster.length} onStart={() => session.start()} />
+        <StartButton
+          players={snapshot.roster.length}
+          shareCode={shareable ? code : undefined}
+          onStart={() => session.start()}
+        />
       )}
     </section>
   )

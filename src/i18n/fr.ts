@@ -22,6 +22,7 @@ export const fr = {
   invite: 'Inviter des joueurs',
   linkCopied: 'Lien copié dans le presse-papier',
   close: 'Fermer',
+  share: 'Partager',
   points: (count: number) => `${count} pts`,
   debugMode: 'Mode debug (plusieurs écrans)',
   hiders: 'Cachés',

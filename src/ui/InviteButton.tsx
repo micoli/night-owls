@@ -1,9 +1,15 @@
-import { useState, type MouseEvent } from 'react'
+import { useState, type MouseEvent, type ReactNode } from 'react'
 import { useI18n } from '../i18n/language'
 import { inviteUrl } from './invite'
 import { InviteDialog } from './InviteDialog'
 
-export const InviteButton = ({ code }: { code: string }) => {
+interface Props {
+  code: string
+  className?: string
+  children?: ReactNode
+}
+
+export const InviteButton = ({ code, className = 'invite-button', children }: Props) => {
   const { t } = useI18n()
   const [open, setOpen] = useState(false)
   const [copied, setCopied] = useState(false)
@@ -21,8 +27,8 @@ export const InviteButton = ({ code }: { code: string }) => {
 
   return (
     <>
-      <button className="invite-button" title={t.invite} onClick={invite}>
-        {code} ⧉
+      <button className={className} title={t.invite} onClick={invite}>
+        {children ?? `${code} ⧉`}
       </button>
       {open && <InviteDialog code={code} copied={copied} onClose={() => setOpen(false)} />}
     </>

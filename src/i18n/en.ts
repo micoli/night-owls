@@ -24,6 +24,7 @@ export const en: Messages = {
   invite: 'Invite players',
   linkCopied: 'Link copied to clipboard',
   close: 'Close',
+  share: 'Share',
   points: (count) => `${count} pts`,
   debugMode: 'Debug mode (several screens)',
   hiders: 'Hiders',

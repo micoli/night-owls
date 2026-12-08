@@ -60,7 +60,9 @@ a { color: #9fc4ff; }
 .result-card li strong { text-align: right; }
 .invite-button { padding: 3px 10px; cursor: pointer; font-weight: 700; letter-spacing: 0.08em; color: #ffd866; background: #ffd8661a; border: 1px solid #ffd86688; border-radius: 6px; }
 .invite-button:hover { color: #1a1400; background: #ffd866; }
-.invite-dialog { padding: 0; color: #e8e8f0; background: #14141f; border: 2px solid #ffd866; border-radius: 16px; }
+.share-button { pointer-events: auto; cursor: pointer; padding: 8px 22px; font-weight: 700; color: #ffd866; background: #000a; border: 1px solid #ffd86688; border-radius: 999px; }
+.share-button:hover { color: #1a1400; background: #ffd866; }
+.invite-dialog { pointer-events: auto; text-shadow: none; padding: 0; color: #e8e8f0; background: #14141f; border: 2px solid #ffd866; border-radius: 16px; }
 .invite-dialog::backdrop { background: #000a; }
 .invite-dialog > div { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 20px; }
 .invite-dialog p { margin: 0; }
