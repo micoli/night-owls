@@ -1,4 +1,4 @@
-import type { Input, Snapshot } from '../shared/types'
+import type { GameMode, Input, Snapshot } from '../shared/types'
 import type { Session } from './session'
 import type { Transport } from './transport'
 
@@ -44,6 +44,11 @@ export class GuestSession implements Session {
   accept(): void {
     if (!this.hostId) return
     this.transport.send({ type: 'accept' }, this.hostId)
+  }
+
+  setMode(mode: GameMode): void {
+    if (!this.hostId) return
+    this.transport.send({ type: 'mode', mode }, this.hostId)
   }
 
   leave() {

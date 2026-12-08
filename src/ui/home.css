@@ -3,6 +3,7 @@
 .home h1 { margin: 0; font-size: clamp(32px, 8vw, 60px); line-height: 1.05; text-transform: uppercase; }
 .home h1 span { display: block; color: #ffd866; text-shadow: 0 0 28px #ffd86688; }
 .home header p { color: #a9a9bd; }
+.prison-rules { grid-column: 1 / -1; margin: 0; font-size: 13px; text-align: center; color: #a9a9bd; }
 .home-card { width: min(340px, 100%); display: flex; flex-direction: column; gap: 14px; padding: 22px; background: #12121ccc; border: 1px solid #ffffff1f; border-radius: 16px; }
 .home-name { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: #a9a9bd; }
 .home-name div { position: relative; display: flex; }

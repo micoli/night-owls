@@ -30,7 +30,7 @@ export const fr = {
   hiderRules: (fuses: number, seconds: number) =>
     `Activez ${fuses} bornes pour ouvrir la sortie, puis évadez-vous avant la fin des ${seconds} secondes.`,
   seekerRules: (seconds: number) =>
-    `Éclairez un caché pendant ${seconds.toLocaleString('fr')} s ou touchez-le : il rejoint votre camp. Sabotez les bornes.`,
+    `Éclairez un caché pendant ${seconds.toLocaleString('fr')} s ou touchez-le : il rejoint votre camp (ou part en prison). Sabotez les bornes.`,
   turnKeys: 'Q / D',
   moveKeys: 'Z / S',
   turn: 'tourner',
@@ -40,6 +40,18 @@ export const fr = {
   flashlightKey: 'Espace',
   flashlight: 'lampe',
   movePad: 'Pad de déplacement',
+  gameMode: 'Mode de jeu',
+  modes: {
+    contagion: { name: 'Contagion', hint: 'Un caché attrapé devient chercheur.' },
+    prison: { name: 'Prison', hint: 'Un caché attrapé est enfermé ; un allié peut le libérer.' },
+  },
+  prisonRules: (seconds: number) =>
+    `les cachés attrapés sont enfermés. Restez ${seconds} s près de la cellule, sans chercheur autour, pour les libérer.`,
+  jailed: 'Enfermé',
+  jailedCount: (count: number) => `${count} enfermé(s)`,
+  jailedNotice: (percent: number) =>
+    percent > 0 ? `Libération en cours : ${percent} %` : 'Enfermé : un allié peut vous libérer',
+  rescuing: (percent: number) => `Libération : ${percent} %`,
   seeker: 'Chercheur',
   hider: 'Caché',
   spectator: 'Spectateur',

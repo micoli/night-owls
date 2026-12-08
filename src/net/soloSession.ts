@@ -34,6 +34,7 @@ export const createSoloSession = (name: string, role: Role): Session => {
     sendInput: (input) => host.sendInput(input),
     start: () => host.start(),
     accept: () => host.accept(),
+    setMode: (mode) => host.setMode(mode),
     leave: () => [host, ...bots].forEach((session) => session.leave()),
   }
 }

@@ -1,10 +1,12 @@
 import { useI18n } from '../i18n/language'
 import type { Messages } from '../i18n/fr'
-import type { Role, RosterEntry, Snapshot } from '../shared/types'
+import type { GameMode, Role, RosterEntry, Snapshot } from '../shared/types'
+import { ModeSwitch } from './ModeSwitch'
 
-const describe = ({ role, escaped, sittingOut }: RosterEntry, t: Messages) => {
+const describe = ({ role, escaped, sittingOut, jailed }: RosterEntry, t: Messages) => {
   if (sittingOut) return t.spectator
   if (escaped) return t.escaped
+  if (jailed) return t.jailed
   return t[role]
 }
 
@@ -12,9 +14,10 @@ interface Props {
   snapshot: Snapshot
   winner: Role
   onRestart: () => void
+  onMode: (mode: GameMode) => void
 }
 
-export const ResultScreen = ({ snapshot, winner, onRestart }: Props) => {
+export const ResultScreen = ({ snapshot, winner, onRestart, onMode }: Props) => {
   const { t } = useI18n()
   const self = snapshot.roster.find((p) => p.id === snapshot.selfId)
   const hasWon = !self?.sittingOut && self?.role === winner
@@ -33,6 +36,7 @@ export const ResultScreen = ({ snapshot, winner, onRestart }: Props) => {
             </li>
           ))}
         </ul>
+        <ModeSwitch mode={snapshot.mode} onChange={onMode} />
         <button className="start-button" onClick={onRestart}>
           ▶ {t.playAgain}
         </button>

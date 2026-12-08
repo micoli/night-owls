@@ -38,6 +38,12 @@ export const drawMiniMap = (
   snapshot.fuses
     .filter(({ x, y }) => discovery.has(x, y))
     .forEach(({ x, y, progress }) => dot(x, y, progress >= 1 ? '#55ff77' : '#ffcc44'))
+  if (snapshot.jail) {
+    // Everyone knows where the jail is.
+    context.strokeStyle = '#ff8833'
+    context.lineWidth = 2
+    context.strokeRect((snapshot.jail.x - 0.7) * CELL, (snapshot.jail.y - 0.7) * CELL, CELL * 1.4, CELL * 1.4)
+  }
   const isHider = snapshot.roster.some((p) => p.id === snapshot.selfId && p.role === 'hider')
   // Hiders see an open exit even if never discovered.
   if (snapshot.exitOpen && isHider) {

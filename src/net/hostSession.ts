@@ -1,4 +1,4 @@
-import type { Input, Snapshot } from '../shared/types'
+import type { GameMode, Input, Snapshot } from '../shared/types'
 import { World } from '../shared/world'
 import type { Session } from './session'
 import { startTicker } from './ticker'
@@ -30,6 +30,7 @@ export class HostSession implements Session {
         if (message.type === 'input') return this.world.setInput(from, message.input)
         if (message.type === 'start') return this.world.requestStart(from)
         if (message.type === 'accept') return this.world.accept(from)
+        if (message.type === 'mode') return this.world.setMode(message.mode)
         if (message.type !== 'join') return
         this.world.add(from, message.name)
         this.guests.add(from)
@@ -53,6 +54,10 @@ export class HostSession implements Session {
 
   accept(): void {
     this.world.accept(HOST_ID)
+  }
+
+  setMode(mode: GameMode): void {
+    this.world.setMode(mode)
   }
 
   leave() {

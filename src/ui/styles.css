@@ -60,6 +60,10 @@ a { color: #9fc4ff; }
 .result-card li strong { text-align: right; }
 .invite-button { padding: 3px 10px; cursor: pointer; font-weight: 700; letter-spacing: 0.08em; color: #ffd866; background: #ffd8661a; border: 1px solid #ffd86688; border-radius: 6px; }
 .invite-button:hover { color: #1a1400; background: #ffd866; }
+.mode-switch { display: flex; flex-direction: column; align-items: center; gap: 6px; max-width: 280px; text-align: center; }
+.mode-switch div { display: flex; gap: 4px; padding: 3px; background: #000c; border: 1px solid #ffffff33; border-radius: 999px; }
+.mode-switch button { pointer-events: auto; cursor: pointer; padding: 6px 16px; font-weight: 700; color: #a9a9bd; background: transparent; border: 0; border-radius: 999px; }
+.mode-switch button[aria-pressed='true'] { color: #1a1400; background: #ffd866; text-shadow: none; }
 .share-button { pointer-events: auto; cursor: pointer; padding: 8px 22px; font-weight: 700; color: #ffd866; background: #000a; border: 1px solid #ffd86688; border-radius: 999px; }
 .share-button:hover { color: #1a1400; background: #ffd866; }
 .invite-dialog { pointer-events: auto; text-shadow: none; padding: 0; color: #e8e8f0; background: #14141f; border: 2px solid #ffd866; border-radius: 16px; }

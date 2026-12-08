@@ -1,6 +1,7 @@
 export type Role = 'seeker' | 'hider'
 export type Phase = 'lobby' | 'playing' | 'over'
 export type NoiseKind = Role | 'fuse'
+export type GameMode = 'contagion' | 'prison'
 
 export interface Input {
   turn: number
@@ -22,6 +23,9 @@ export interface Player {
   sittingOut: boolean
   exposure: number
   stun: number
+  jailed: boolean
+  // Seconds during which a freed hider cannot be caught.
+  immunity: number
   // Kept from one round to the next.
   score: number
 }
@@ -51,11 +55,14 @@ export interface RosterEntry {
   role: Role
   escaped: boolean
   sittingOut: boolean
+  jailed: boolean
   score: number
 }
 
 export interface Snapshot {
   phase: Phase
+  mode: GameMode
+  jail: { x: number; y: number; progress: number } | null
   countdown: number
   timeLeft: number
   winner: Role | null

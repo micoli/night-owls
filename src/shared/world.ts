@@ -1,10 +1,12 @@
 import * as config from './config'
+import { Jail, jailSpot } from './jail'
 import { isExit, type Maze } from './map'
 import { MAZES } from './mazes'
+import { GAME_MODES, MODE_RULES } from './modes'
 import { move } from './movement'
 import { NoiseField } from './noiseField'
 import { isInSafeZone } from './safeZone'
-import type { Fuse, Input, Phase, Player, Role, Snapshot } from './types'
+import type { Fuse, GameMode, Input, Phase, Player, Role, Snapshot } from './types'
 import { canSee, canSeeBeam, hasLineOfSight, isLit } from './visibility'
 
 const IDLE: Input = { turn: 0, thrust: 0, sneak: false, flashlight: false }
@@ -17,13 +19,17 @@ const createFuses = (maze: Maze): Fuse[] => maze.fuseSpots.map((spot) => ({ ...s
 
 const isActive = (player: Player) => !player.escaped && !player.sittingOut
 
-const freshState = { sittingOut: false, battery: 1, escaped: false, exposure: 0, flashlight: false, angle: 0 }
+const isFree = (player: Player) => isActive(player) && !player.jailed
+
+const freshState = { sittingOut: false, battery: 1, escaped: false, exposure: 0, flashlight: false, angle: 0, jailed: false, immunity: 0 }
 
 export class World {
   phase: Phase = 'lobby'
   countdown = 0
   timeLeft = config.ROUND_SECONDS
   winner: Role | null = null
+  mode: GameMode = 'contagion'
+  private jail: Jail | null = null
   revealAll = false
   chooseSeeker = (participants: string[]) => Math.floor(Math.random() * participants.length)
   mazeId = 0
@@ -56,6 +62,11 @@ export class World {
     this.checkEnd()
   }
 
+  setMode(mode: GameMode): void {
+    if (this.phase === 'playing' || this.readyCheck || !GAME_MODES.includes(mode)) return
+    this.mode = mode
+  }
+
   setInput(id: string, input: Input): void {
     this.inputs.set(id, input)
   }
@@ -73,16 +84,22 @@ export class World {
 
   start(seekerIndex?: number, participants: string[] = [...this.players.keys()]): void {
     if (participants.length < 2) return
-    const seekerId = participants[seekerIndex ?? this.chooseSeeker(participants)]
+    const rules = MODE_RULES[this.mode]
+    const first = seekerIndex ?? this.chooseSeeker(participants)
+    const count = rules.seekerCount(participants.length)
+    const spacing = Math.floor(participants.length / count)
+    const seekerIds = Array.from({ length: count }, (_, i) => participants[(first + i * spacing) % participants.length])
     this.phase = 'playing'
     this.winner = null
     this.countdown = config.COUNTDOWN_SECONDS
     this.timeLeft = config.ROUND_SECONDS
     this.mazeId = this.chooseMaze(this.mazeId)
     this.fuses = createFuses(this.maze)
+    const cell = jailSpot(this.maze)
+    this.jail = rules.hasJail ? new Jail(cell.x, cell.y) : null
     this.noises.clear()
     ;[...this.players.values()].forEach((player, index) => {
-      const isSeeker = player.id === seekerId
+      const isSeeker = seekerIds.includes(player.id)
       Object.assign(player, this.maze.spawns[index], freshState, {
         sittingOut: !participants.includes(player.id),
         role: isSeeker ? 'seeker' : 'hider',
@@ -104,6 +121,7 @@ export class World {
     if (this.phase !== 'playing') return
     this.timeLeft = Math.max(0, this.timeLeft - dt)
     this.infect(dt)
+    this.stepJail(dt)
     this.players.forEach((player) => this.tryEscape(player))
     this.fuses.forEach((fuse) => this.updateFuse(fuse, dt))
     this.checkEnd()
@@ -134,17 +152,20 @@ export class World {
       glows,
       players,
       phase: this.phase,
+      mode: this.mode,
+      jail: this.jail && { x: this.jail.x, y: this.jail.y, progress: this.jail.progress },
       countdown: this.countdown,
       timeLeft: this.timeLeft,
       winner: this.winner,
       selfId: id,
       mazeId: this.mazeId,
-      roster: everyone.map(({ id, name, role, escaped, sittingOut, score }) => ({
+      roster: everyone.map(({ id, name, role, escaped, sittingOut, jailed, score }) => ({
         id,
         name,
         role,
         escaped,
         sittingOut,
+        jailed,
         score,
       })),
       fuses: this.fuses,
@@ -156,10 +177,11 @@ export class World {
   private stepPlayer(player: Player, dt: number): void {
     const input = this.inputs.get(player.id) ?? IDLE
     player.stun = Math.max(0, player.stun - dt)
+    player.immunity = Math.max(0, player.immunity - dt)
     this.updateBattery(player, input, dt)
     if (this.phase !== 'playing') return
     player.angle += input.turn * config.TURN_SPEED * dt
-    if (player.stun > 0 || input.thrust === 0) return
+    if (player.jailed || player.stun > 0 || input.thrust === 0) return
     const pace = input.sneak ? config.SNEAK_FACTOR : 1
     const distance = input.thrust * config.SPEED[player.role] * pace * dt
     const dx = Math.cos(player.angle) * distance
@@ -185,7 +207,7 @@ export class World {
 
   private updateBattery(player: Player, input: Input, dt: number): void {
     const isJammed = player.role === 'seeker' && this.isSheltered(player)
-    player.flashlight = input.flashlight && player.stun === 0 && player.battery > 0 && !isJammed
+    player.flashlight = input.flashlight && !player.jailed && player.stun === 0 && player.battery > 0 && !isJammed
     if (this.phase !== 'playing') return
     if (this.maze.chargers.some((charger) => isNear(player, charger, config.CHARGER_RADIUS))) {
       player.battery = Math.min(1, player.battery + dt / config.RECHARGE_SECONDS)
@@ -197,7 +219,7 @@ export class World {
   private infect(dt: number): void {
     const seekers = [...this.players.values()].filter((p) => p.role === 'seeker' && isActive(p))
     this.players.forEach((player) => {
-      if (player.role === 'seeker' || !isActive(player) || this.isSheltered(player)) {
+      if (player.role === 'seeker' || !isFree(player) || player.immunity > 0 || this.isSheltered(player)) {
         player.exposure = 0
         return
       }
@@ -212,8 +234,15 @@ export class World {
       player.exposure += dt / seconds
       if (player.exposure < 1) return
       this.award([...new Set([...touching, ...lighting])], config.CAPTURE_POINTS)
-      Object.assign(player, { role: 'seeker', exposure: 0, stun: config.INFECTION_STUN_SECONDS })
+      player.exposure = 0
+      MODE_RULES[this.mode].capture(player, this.jail ?? player)
     })
+  }
+
+  private stepJail(dt: number): void {
+    if (!this.jail) return
+    const rescuers = this.jail.step([...this.players.values()], dt)
+    this.award(rescuers, config.RESCUE_POINTS)
   }
 
   private isTouching(seeker: Player, hider: Player): boolean {
@@ -225,13 +254,13 @@ export class World {
   }
 
   private tryEscape(player: Player): void {
-    if (player.role !== 'hider' || !isActive(player) || !this.exitOpen) return
+    if (player.role !== 'hider' || !isFree(player) || !this.exitOpen) return
     if (isExit(this.maze, player.x, player.y)) player.escaped = true
   }
 
   private updateFuse(fuse: Fuse, dt: number): void {
     const nearby = [...this.players.values()].filter(
-      (p) => isActive(p) && p.stun === 0 && isNear(p, fuse, config.FUSE_RADIUS),
+      (p) => isFree(p) && p.stun === 0 && isNear(p, fuse, config.FUSE_RADIUS),
     )
     const isCharging = nearby.some((p) => p.role === 'hider')
     const isResetting = nearby.some((p) => p.role === 'seeker')
@@ -260,7 +289,7 @@ export class World {
   private checkEnd(): void {
     if (this.phase !== 'playing') return
     const players = [...this.players.values()]
-    const isStillInside = players.some((p) => p.role === 'hider' && isActive(p))
+    const isStillInside = players.some((p) => p.role === 'hider' && isFree(p))
     if (isStillInside && this.timeLeft > 0) return
     this.phase = 'over'
     this.winner = players.some((p) => p.escaped) ? 'hider' : 'seeker'

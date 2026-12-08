@@ -10,16 +10,27 @@ Multiplayer isometric 3D hide-and-seek in the dark, with flashlights, playable i
 
 **Hiders** switch on 3 fuses to open the exit, then escape.
 
-**Seekers** light up a hider for 1.2 s, or stay in contact for 0.5 s: the hider joins their side. They can also sabotage the fuses.
+**Seekers** light up a hider for 1.2 s, or stay in contact for 0.5 s to catch them. They can also sabotage the fuses.
 
 The hiders win if at least one of them escapes. Otherwise the seekers win.
+
+### Game modes
+
+Anyone can pick the mode between two rounds.
+
+| Mode | A caught hider… | Seekers at the start |
+|---|---|---|
+| Contagion | becomes a seeker | 1 |
+| Prison | is locked in a cell, in the middle of the maze | 1 for up to 4 players, 2 beyond |
+
+In Prison mode, a free hider staying 3 s by the cell, with no seeker around, frees every inmate. Freed hiders cannot be caught for 3 s. The seekers win as soon as no hider is left free.
 
 ### Worth knowing
 
 - Running makes noise that the other team can hear. Walking silently does not, at half speed.
 - A flashlight gives you away, and its battery drains. Chargers refill it.
 - Once the exit is open, the area around it protects hiders and jams seekers' flashlights.
-- A player who joins during a round joins the seekers.
+- A player who joins during a round joins the seekers, in both modes.
 
 ### Score
 
@@ -29,6 +40,7 @@ Scores add up from one round to the next.
 |---|---|
 | Being on the winning team | 100 |
 | Capturing a hider | 20 |
+| Freeing the inmates (Prison) | 15 |
 | Activating or sabotaging a fuse | 15 |
 
 ## Controls

@@ -3,6 +3,7 @@ import { MAZES } from '../shared/mazes'
 import type { Maze } from '../shared/map'
 import type { Snapshot } from '../shared/types'
 import { ExitDoor } from './exitDoor'
+import { JailCell } from './jailCell'
 import { ProgressRing } from './progressRing'
 
 const FUSE_IDLE = 0x886622
@@ -27,6 +28,7 @@ export class Objectives {
   private readonly chargers: THREE.Mesh[]
   private maze: Maze | null = null
   private readonly exit = new ExitDoor()
+  private readonly jail = new JailCell()
 
   constructor() {
     const fuseGeometry = new THREE.BoxGeometry(0.35, 0.7, 0.35)
@@ -43,7 +45,7 @@ export class Objectives {
     const chargerMaterial = glowing(0x2266cc)
     this.chargers = MAZES[0].chargers.map(() => new THREE.Mesh(pad, chargerMaterial))
 
-    this.group.add(...this.chargers, this.exit.group)
+    this.group.add(...this.chargers, this.exit.group, this.jail.group)
   }
 
   private place(maze: Maze): void {
@@ -72,5 +74,6 @@ export class Objectives {
     })
     const isHider = snapshot.roster.some((p) => p.id === snapshot.selfId && p.role === 'hider')
     this.exit.sync(snapshot.exitOpen, isHider)
+    this.jail.sync(snapshot.jail)
   }
 }

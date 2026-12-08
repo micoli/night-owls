@@ -15,7 +15,8 @@ export const Hud = ({ snapshot, code, shareable }: Props) => {
   if (!snapshot) return null
 
   const self = snapshot.roster.find((p) => p.id === snapshot.selfId)
-  const hiders = snapshot.roster.filter((p) => p.role === 'hider' && !p.escaped && !p.sittingOut).length
+  const hiders = snapshot.roster.filter((p) => p.role === 'hider' && !p.escaped && !p.sittingOut && !p.jailed).length
+  const jailed = snapshot.roster.filter((p) => p.jailed).length
   const player = snapshot.players.find((p) => p.id === snapshot.selfId)
   const battery = player?.battery ?? 0
   const fuses = snapshot.fuses.filter((fuse) => fuse.progress >= 1).length
@@ -31,6 +32,7 @@ export const Hud = ({ snapshot, code, shareable }: Props) => {
       {snapshot.phase === 'playing' && (
         <span>
           {Math.ceil(snapshot.timeLeft)} s · {t.hidersLeft(hiders)} ·{' '}
+          {snapshot.mode === 'prison' && `${t.jailedCount(jailed)} · `}
           {snapshot.exitOpen && self?.role === 'hider'
             ? t.exitOpen
             : t.fuses(Math.min(fuses, FUSES_TO_OPEN_EXIT), FUSES_TO_OPEN_EXIT)}

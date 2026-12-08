@@ -107,13 +107,14 @@ export const GameScreen = ({ session, code, active, daylight = false, shareable,
       )}
       {!snapshot && onHost && <GameNotFound code={code} onCreate={onHost} onBack={onQuit} />}
       {snapshot?.readyCheck && (
-        <ReadyCheck {...snapshot.readyCheck} onAccept={() => session.accept()} />
+        <ReadyCheck {...snapshot.readyCheck} mode={snapshot.mode} onAccept={() => session.accept()} />
       )}
       {snapshot?.winner && !snapshot.readyCheck && (
         <ResultScreen
           snapshot={snapshot}
           winner={snapshot.winner}
           onRestart={() => session.start()}
+          onMode={(mode) => session.setMode(mode)}
         />
       )}
       {snapshot?.phase === 'lobby' && !snapshot.readyCheck && (
@@ -121,6 +122,8 @@ export const GameScreen = ({ session, code, active, daylight = false, shareable,
           players={snapshot.roster.length}
           shareCode={shareable ? code : undefined}
           onStart={() => session.start()}
+          mode={snapshot.mode}
+          onMode={(mode) => session.setMode(mode)}
         />
       )}
     </section>

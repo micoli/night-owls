@@ -38,7 +38,7 @@ export class Bot {
     this.maze = MAZES[snapshot.mazeId]
     this.discovery.update(snapshot)
     const self = snapshot.players.find((p) => p.id === snapshot.selfId)
-    if (!self || self.escaped || snapshot.phase !== 'playing' || snapshot.countdown > 0) {
+    if (!self || self.escaped || self.jailed || snapshot.phase !== 'playing' || snapshot.countdown > 0) {
       this.lead = null
       this.patrol = null
       return IDLE
@@ -51,7 +51,7 @@ export class Bot {
     if (self.battery < LOW_BATTERY) this.isRecharging = true
     if (self.battery > FULL_BATTERY) this.isRecharging = false
     const flashlight = self.battery > 0
-    const prey = closest(self, snapshot.players.filter((p) => p.role === 'hider'))
+    const prey = closest(self, snapshot.players.filter((p) => p.role === 'hider' && !p.jailed))
     if (prey) {
       this.lead = { point: { x: prey.x, y: prey.y }, seconds: MEMORY_SECONDS }
       return { ...this.walk(self, prey), flashlight }
@@ -79,6 +79,8 @@ export class Bot {
       this.lead = { point: refuge, seconds: MEMORY_SECONDS }
     }
     if (this.lead) return this.walk(self, this.lead.point, snapshot.exitOpen)
+    // So does the jail, as soon as a teammate is locked in it.
+    if (snapshot.jail && snapshot.roster.some((p) => p.jailed)) return this.walk(self, snapshot.jail)
     // An open exit shows on every hider's minimap, discovered or not.
     if (snapshot.exitOpen) {
       const door = closest(self, this.maze.exit.map(({ x, y }) => ({ x: x + 0.5, y: y + 0.5 })))!

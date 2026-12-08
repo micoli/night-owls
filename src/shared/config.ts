@@ -30,7 +30,12 @@ export const NOISE_INTERVAL_SECONDS = 0.45
 export const NOISE_LIFETIME_SECONDS = 1.2
 export const HEARING_RANGE = 9
 export const NOISE_BLUR = 0.7
+export const JAIL_RADIUS = 1.2
+export const RESCUE_SECONDS = 3
+export const RESCUE_IMMUNITY_SECONDS = 3
+
 export const MAX_PLAYERS = 8
 export const WIN_POINTS = 100
 export const FUSE_POINTS = 15
 export const CAPTURE_POINTS = 20
+export const RESCUE_POINTS = 15

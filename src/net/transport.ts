@@ -1,4 +1,4 @@
-import type { Input, Snapshot } from '../shared/types'
+import type { GameMode, Input, Snapshot } from '../shared/types'
 
 export type Message =
   | { type: 'host' }
@@ -6,6 +6,7 @@ export type Message =
   | { type: 'input'; input: Input }
   | { type: 'start' }
   | { type: 'accept' }
+  | { type: 'mode'; mode: GameMode }
   | { type: 'snapshot'; snapshot: Snapshot }
 
 export interface TransportHandlers {

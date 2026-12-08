@@ -3,6 +3,7 @@ import { MAZES } from '../shared/mazes'
 import { isInSafeZone } from '../shared/safeZone'
 import type { Snapshot } from '../shared/types'
 import { FuseStatus } from './FuseStatus'
+import { JailStatus } from './JailStatus'
 import { StunNotice } from './StunNotice'
 
 export const Notices = ({ snapshot }: { snapshot: Snapshot }) => {
@@ -26,7 +27,8 @@ export const Notices = ({ snapshot }: { snapshot: Snapshot }) => {
     <div className="notices">
       {!snapshot.countdown && player.stun > 0 && <StunNotice seconds={player.stun} />}
       {self?.escaped && <strong>{t.escapedNotice}</strong>}
-      {!self?.escaped && <FuseStatus player={player} fuses={snapshot.fuses} />}
+      {!self?.escaped && !player.jailed && <FuseStatus player={player} fuses={snapshot.fuses} />}
+      {!self?.escaped && <JailStatus player={player} snapshot={snapshot} />}
       {!self?.escaped && isInExitZone && (
         <strong>{player.role === 'hider' ? t.safeZone : t.jammedZone}</strong>
       )}

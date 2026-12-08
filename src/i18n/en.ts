@@ -32,7 +32,7 @@ export const en: Messages = {
   hiderRules: (fuses, seconds) =>
     `Switch on ${fuses} fuses to open the exit, then escape before the ${seconds} seconds run out.`,
   seekerRules: (seconds) =>
-    `Light up a hider for ${seconds} s or touch them: they join your side. Sabotage the fuses.`,
+    `Light up a hider for ${seconds} s or touch them: they join your side (or go to jail). Sabotage the fuses.`,
   turnKeys: 'A / D',
   moveKeys: 'W / S',
   turn: 'turn',
@@ -42,6 +42,18 @@ export const en: Messages = {
   flashlightKey: 'Space',
   flashlight: 'flashlight',
   movePad: 'Movement pad',
+  gameMode: 'Game mode',
+  modes: {
+    contagion: { name: 'Contagion', hint: 'A caught hider becomes a seeker.' },
+    prison: { name: 'Prison', hint: 'A caught hider is locked up; a teammate can free them.' },
+  },
+  prisonRules: (seconds) =>
+    `caught hiders are locked up. Stay ${seconds} s by the cell, with no seeker around, to free them.`,
+  jailed: 'Jailed',
+  jailedCount: (count) => `${count} jailed`,
+  jailedNotice: (percent) =>
+    percent > 0 ? `Being freed: ${percent}%` : 'Jailed: a teammate can free you',
+  rescuing: (percent) => `Freeing: ${percent}%`,
   seeker: 'Seeker',
   hider: 'Hider',
   spectator: 'Spectator',
