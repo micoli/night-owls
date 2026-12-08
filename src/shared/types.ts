@@ -1,7 +1,9 @@
 export type Role = 'seeker' | 'hider'
 export type Phase = 'lobby' | 'playing' | 'over'
 export type NoiseKind = Role | 'fuse'
-export type GameMode = 'contagion' | 'prison'
+export type GameMode = 'contagion' | 'prison' | 'freeForAll'
+// 'everyone' ends a round without teams, ranked by score.
+export type Winner = Role | 'everyone'
 
 export interface Input {
   turn: number
@@ -28,6 +30,7 @@ export interface Player {
   immunity: number
   // Kept from one round to the next.
   score: number
+  roundScore: number
 }
 
 // A flashlight whose holder is out of sight but whose light is not.
@@ -57,6 +60,7 @@ export interface RosterEntry {
   sittingOut: boolean
   jailed: boolean
   score: number
+  roundScore: number
 }
 
 export interface Snapshot {
@@ -65,7 +69,7 @@ export interface Snapshot {
   jail: { x: number; y: number; progress: number } | null
   countdown: number
   timeLeft: number
-  winner: Role | null
+  winner: Winner | null
   selfId: string
   mazeId: number
   players: Player[]

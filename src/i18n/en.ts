@@ -46,7 +46,12 @@ export const en: Messages = {
   modes: {
     contagion: { name: 'Contagion', hint: 'A caught hider becomes a seeker.' },
     prison: { name: 'Prison', hint: 'A caught hider is locked up; a teammate can free them.' },
+    freeForAll: { name: 'Free for all', hint: 'Light the others up to score. Best score wins.' },
   },
+  freeForAllRules: 'no teams. Lighting a player up scores and sends them elsewhere. Best score when time runs out.',
+  championsWin: (names) => `${names} wins`,
+  nobodyWins: 'Nobody scored',
+  roundScores: (own, best) => `Round: ${own} pts · best: ${best}`,
   prisonRules: (seconds) =>
     `caught hiders are locked up. Stay ${seconds} s by the cell, with no seeker around, to free them.`,
   jailed: 'Jailed',

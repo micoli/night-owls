@@ -34,6 +34,9 @@ export const JAIL_RADIUS = 1.2
 export const RESCUE_SECONDS = 3
 export const RESCUE_IMMUNITY_SECONDS = 3
 
+export const RESPAWN_STUN_SECONDS = 1.5
+export const RESPAWN_IMMUNITY_SECONDS = 3
+
 export const MAX_PLAYERS = 8
 export const WIN_POINTS = 100
 export const FUSE_POINTS = 15

@@ -19,17 +19,25 @@ export const Hud = ({ snapshot, code, shareable }: Props) => {
   const jailed = snapshot.roster.filter((p) => p.jailed).length
   const player = snapshot.players.find((p) => p.id === snapshot.selfId)
   const battery = player?.battery ?? 0
+  const isRanked = snapshot.mode === 'freeForAll'
+  const best = Math.max(0, ...snapshot.roster.map((p) => p.roundScore))
   const fuses = snapshot.fuses.filter((fuse) => fuse.progress >= 1).length
 
   return (
     <div className="hud">
       {shareable ? <InviteButton code={code} /> : <strong>{code}</strong>}
       <span>
-        {self?.name} : {self && (self.sittingOut ? t.spectator : t[self.role])}
+        {self?.name}
+        {self?.sittingOut ? ` : ${t.spectator}` : !isRanked && self && ` : ${t[self.role]}`}
       </span>
       <BatteryGauge level={battery} />
       <strong>{t.points(self?.score ?? 0)}</strong>
-      {snapshot.phase === 'playing' && (
+      {snapshot.phase === 'playing' && isRanked && (
+        <span>
+          {Math.ceil(snapshot.timeLeft)} s · {t.roundScores(self?.roundScore ?? 0, best)}
+        </span>
+      )}
+      {snapshot.phase === 'playing' && !isRanked && (
         <span>
           {Math.ceil(snapshot.timeLeft)} s · {t.hidersLeft(hiders)} ·{' '}
           {snapshot.mode === 'prison' && `${t.jailedCount(jailed)} · `}

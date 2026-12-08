@@ -68,6 +68,21 @@ describe('Bot', () => {
     expect(failed.map((maze) => maze.name.en)).toEqual([])
   })
 
+  it('hunts an idle player without teams', () => {
+    const world = new World()
+    world.chooseMaze = () => 0
+    world.add('bot', 'A')
+    world.add('target', 'B')
+    world.setMode('freeForAll')
+    world.start()
+    const bot = new Bot(seededRandom())
+    for (let time = 0; time < 120; time += DT) {
+      world.setInput('bot', bot.think(world.snapshotFor('bot'), DT))
+      world.step(DT)
+    }
+    expect(world.players.get('bot')!.score).toBeGreaterThan(0)
+  })
+
   it('catches an idle hider as a seeker', () => {
     const world = play(0, ['seeker'], 180)
     expect(world.players.get('hider')!.role).toBe('seeker')

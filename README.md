@@ -18,19 +18,22 @@ The hiders win if at least one of them escapes. Otherwise the seekers win.
 
 Anyone can pick the mode between two rounds.
 
-| Mode | A caught hider… | Seekers at the start |
+| Mode | A caught player… | Seekers at the start |
 |---|---|---|
 | Contagion | becomes a seeker | 1 |
 | Prison | is locked in a cell, in the middle of the maze | 1 for up to 4 players, 2 beyond |
+| Free for all | restarts elsewhere | none: everyone hunts everyone |
 
 In Prison mode, a free hider staying 3 s by the cell, with no seeker around, frees every inmate. Freed hiders cannot be caught for 3 s. The seekers win as soon as no hider is left free.
+
+Free for all has no teams, fuses or exit. Lighting a player for 1.2 s scores 20 points; contact alone does nothing. The caught player restarts far from the others, protected for 3 s. The best score of the round wins when time runs out, and earns 100 points.
 
 ### Worth knowing
 
 - Running makes noise that the other team can hear. Walking silently does not, at half speed.
 - A flashlight gives you away, and its battery drains. Chargers refill it.
 - Once the exit is open, the area around it protects hiders and jams seekers' flashlights.
-- A player who joins during a round joins the seekers, in both modes.
+- A player who joins during a round joins the seekers, except in Free for all.
 
 ### Score
 

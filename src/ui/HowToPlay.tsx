@@ -14,8 +14,11 @@ export const HowToPlay = () => {
       <h2>{t.seekers}</h2>
       <p>{t.seekerRules(config.CATCH_SECONDS)}</p>
     </article>
-    <p className="prison-rules">
+    <p className="mode-rules">
       <strong>{t.modes.prison.name}</strong> : {t.prisonRules(config.RESCUE_SECONDS)}
+    </p>
+    <p className="mode-rules">
+      <strong>{t.modes.freeForAll.name}</strong> : {t.freeForAllRules}
     </p>
     <dl>
       <dt>{t.turnKeys}</dt>

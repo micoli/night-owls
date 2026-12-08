@@ -63,8 +63,11 @@ export class Objectives {
 
   sync(snapshot: Snapshot): void {
     this.place(MAZES[snapshot.mazeId])
-    snapshot.fuses.forEach(({ progress }, index) => {
-      const { material, light, ring } = this.fuses[index]
+    this.fuses.forEach(({ material, light, mesh, ring }, index) => {
+      const fuse = snapshot.fuses[index]
+      mesh.visible = !!fuse
+      // Lights are dimmed rather than removed, which keeps their count stable.
+      const progress = fuse?.progress ?? 0
       const done = progress >= 1
       paint(material, done ? FUSE_DONE : FUSE_IDLE)
       material.emissiveIntensity = 0.3 + progress

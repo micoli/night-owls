@@ -13,6 +13,7 @@ const FULL_BATTERY = 0.9
 const AIM_TOLERANCE = 0.5
 const REACHED = 0.4
 const TURN_WINDOW_SECONDS = 1 / 20
+const OWN_NOISE_RANGE = 1.5
 
 const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y)
 
@@ -44,25 +45,37 @@ export class Bot {
       return IDLE
     }
     if (this.lead && (this.lead.seconds -= dt) <= 0) this.lead = null
-    return self.role === 'seeker' ? this.seek(self, snapshot) : this.hide(self, snapshot)
+    const isHunting = self.role === 'seeker' || snapshot.mode === 'freeForAll'
+    return isHunting ? this.seek(self, snapshot) : this.hide(self, snapshot)
   }
 
   private seek(self: Player, snapshot: Snapshot): Input {
     if (self.battery < LOW_BATTERY) this.isRecharging = true
     if (self.battery > FULL_BATTERY) this.isRecharging = false
     const flashlight = self.battery > 0
-    const prey = closest(self, snapshot.players.filter((p) => p.role === 'hider' && !p.jailed))
+    const prey = closest(self, snapshot.players.filter((p) => this.isPrey(p, self, snapshot)))
     if (prey) {
       this.lead = { point: { x: prey.x, y: prey.y }, seconds: MEMORY_SECONDS }
       return { ...this.walk(self, prey), flashlight }
     }
     const charger = this.isRecharging ? closest(self, this.known(this.maze.chargers)) : undefined
     if (charger) return { ...this.walk(self, charger), flashlight: false }
-    const noise = closest(self, snapshot.noises.filter((n) => n.kind !== 'seeker'))
+    const noise = closest(
+      self,
+      // Without teams, a bot would otherwise chase its own footsteps.
+      snapshot.mode === 'freeForAll'
+        ? snapshot.noises.filter((n) => distance(self, n) > OWN_NOISE_RANGE)
+        : snapshot.noises.filter((n) => n.kind !== 'seeker'),
+    )
     if (noise) this.lead = { point: { x: noise.x, y: noise.y }, seconds: MEMORY_SECONDS }
     if (this.lead && distance(self, this.lead.point) < REACHED) this.lead = null
     const target = this.lead?.point ?? this.wander(self)
     return { ...this.walk(self, target), flashlight }
+  }
+
+  private isPrey(other: Player, self: Player, { mode }: Snapshot): boolean {
+    if (mode === 'freeForAll') return other.id !== self.id && other.immunity === 0
+    return other.role === 'hider' && !other.jailed
   }
 
   private hide(self: Player, snapshot: Snapshot): Input {

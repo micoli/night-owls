@@ -6,7 +6,7 @@ import { GAME_MODES, MODE_RULES } from './modes'
 import { move } from './movement'
 import { NoiseField } from './noiseField'
 import { isInSafeZone } from './safeZone'
-import type { Fuse, GameMode, Input, Phase, Player, Role, Snapshot } from './types'
+import type { Fuse, GameMode, Input, Phase, Player, Role, Snapshot, Winner } from './types'
 import { canSee, canSeeBeam, hasLineOfSight, isLit } from './visibility'
 
 const IDLE: Input = { turn: 0, thrust: 0, sneak: false, flashlight: false }
@@ -21,13 +21,13 @@ const isActive = (player: Player) => !player.escaped && !player.sittingOut
 
 const isFree = (player: Player) => isActive(player) && !player.jailed
 
-const freshState = { sittingOut: false, battery: 1, escaped: false, exposure: 0, flashlight: false, angle: 0, jailed: false, immunity: 0 }
+const freshState = { sittingOut: false, battery: 1, escaped: false, exposure: 0, flashlight: false, angle: 0, jailed: false, immunity: 0, roundScore: 0 }
 
 export class World {
   phase: Phase = 'lobby'
   countdown = 0
   timeLeft = config.ROUND_SECONDS
-  winner: Role | null = null
+  winner: Winner | null = null
   mode: GameMode = 'contagion'
   private jail: Jail | null = null
   revealAll = false
@@ -45,6 +45,10 @@ export class World {
     return MAZES[this.mazeId]
   }
 
+  private get rules() {
+    return MODE_RULES[this.mode]
+  }
+
   get exitOpen(): boolean {
     return this.fuses.filter((fuse) => fuse.progress >= 1).length >= config.FUSES_TO_OPEN_EXIT
   }
@@ -52,7 +56,7 @@ export class World {
   add(id: string, name: string): void {
     if (this.players.has(id) || this.players.size >= config.MAX_PLAYERS) return
     const spawn = this.maze.spawns[this.players.size]
-    const role: Role = this.phase === 'playing' ? 'seeker' : 'hider'
+    const role: Role = this.phase === 'playing' && this.rules.hasTeams ? 'seeker' : 'hider'
     this.players.set(id, { id, name, role, ...spawn, ...freshState, stun: 0, score: 0 })
   }
 
@@ -84,7 +88,7 @@ export class World {
 
   start(seekerIndex?: number, participants: string[] = [...this.players.keys()]): void {
     if (participants.length < 2) return
-    const rules = MODE_RULES[this.mode]
+    const rules = this.rules
     const first = seekerIndex ?? this.chooseSeeker(participants)
     const count = rules.seekerCount(participants.length)
     const spacing = Math.floor(participants.length / count)
@@ -94,7 +98,7 @@ export class World {
     this.countdown = config.COUNTDOWN_SECONDS
     this.timeLeft = config.ROUND_SECONDS
     this.mazeId = this.chooseMaze(this.mazeId)
-    this.fuses = createFuses(this.maze)
+    this.fuses = rules.hasTeams ? createFuses(this.maze) : []
     const cell = jailSpot(this.maze)
     this.jail = rules.hasJail ? new Jail(cell.x, cell.y) : null
     this.noises.clear()
@@ -140,7 +144,7 @@ export class World {
     const glows =
       viewer?.role === 'hider'
         ? everyone
-            .filter((p) => p.role === 'seeker' && !players.includes(p) && canSeeBeam(this.maze, viewer, p))
+            .filter((p) => this.canHunt(p) && !players.includes(p) && canSeeBeam(this.maze, viewer, p))
             .map(({ id, x, y, angle }) => ({ id, x, y, angle }))
         : []
     const readyCheck = this.readyCheck && {
@@ -159,7 +163,7 @@ export class World {
       winner: this.winner,
       selfId: id,
       mazeId: this.mazeId,
-      roster: everyone.map(({ id, name, role, escaped, sittingOut, jailed, score }) => ({
+      roster: everyone.map(({ id, name, role, escaped, sittingOut, jailed, score, roundScore }) => ({
         id,
         name,
         role,
@@ -167,10 +171,11 @@ export class World {
         sittingOut,
         jailed,
         score,
+        roundScore,
       })),
       fuses: this.fuses,
       exitOpen: this.exitOpen,
-      noises: viewer ? this.noises.heardBy(viewer) : [],
+      noises: viewer ? this.noises.heardBy(viewer, this.rules.hasTeams) : [],
     }
   }
 
@@ -216,27 +221,50 @@ export class World {
     if (player.flashlight) player.battery = Math.max(0, player.battery - dt / config.BATTERY_SECONDS)
   }
 
+  private canHunt(player: Player): boolean {
+    return !this.rules.hasTeams || player.role === 'seeker'
+  }
+
   private infect(dt: number): void {
-    const seekers = [...this.players.values()].filter((p) => p.role === 'seeker' && isActive(p))
-    this.players.forEach((player) => {
-      if (player.role === 'seeker' || !isFree(player) || player.immunity > 0 || this.isSheltered(player)) {
-        player.exposure = 0
-        return
-      }
-      const touching = seekers.filter((seeker) => this.isTouching(seeker, player))
-      const lighting = seekers.filter((seeker) => isLit(this.maze, seeker, player))
-      if (touching.length === 0 && lighting.length === 0) {
-        player.exposure = 0
-        return
-      }
-      const seconds = touching.length > 0 ? config.CONTACT_CATCH_SECONDS : config.CATCH_SECONDS
-      // Exposure is the capture progress, from 0 to 1.
-      player.exposure += dt / seconds
-      if (player.exposure < 1) return
-      this.award([...new Set([...touching, ...lighting])], config.CAPTURE_POINTS)
-      player.exposure = 0
-      MODE_RULES[this.mode].capture(player, this.jail ?? player)
+    const everyone = [...this.players.values()]
+    const hunters = everyone.filter((p) => this.canHunt(p) && isActive(p))
+    // Captures are applied afterwards, so that two players can catch each other at once.
+    const captures = everyone.flatMap((player) => {
+      const catchers = this.expose(player, hunters, dt)
+      return catchers.length > 0 ? [{ player, catchers }] : []
     })
+    captures.forEach(({ player, catchers }) => {
+      this.award(catchers, config.CAPTURE_POINTS)
+      player.exposure = 0
+      this.rules.capture(player, { jail: this.jail ?? player, respawn: this.respawnFor(player) })
+    })
+  }
+
+  // Returns the hunters who just completed the capture.
+  private expose(target: Player, hunters: Player[], dt: number): Player[] {
+    const isTeammate = this.rules.hasTeams && target.role === 'seeker'
+    if (isTeammate || !isFree(target) || target.immunity > 0 || this.isSheltered(target)) {
+      target.exposure = 0
+      return []
+    }
+    const others = hunters.filter((hunter) => hunter !== target)
+    const touching = this.rules.hasTeams ? others.filter((hunter) => this.isTouching(hunter, target)) : []
+    const lighting = others.filter((hunter) => isLit(this.maze, hunter, target))
+    if (touching.length === 0 && lighting.length === 0) {
+      target.exposure = 0
+      return []
+    }
+    const seconds = touching.length > 0 ? config.CONTACT_CATCH_SECONDS : config.CATCH_SECONDS
+    // Exposure is the capture progress, from 0 to 1.
+    target.exposure += dt / seconds
+    return target.exposure < 1 ? [] : [...new Set([...touching, ...lighting])]
+  }
+
+  // The spawn farthest from everyone else.
+  private respawnFor(target: Player): Point {
+    const others = [...this.players.values()].filter((p) => p !== target && isActive(p))
+    const clearance = (spawn: Point) => Math.min(...others.map((p) => Math.hypot(p.x - spawn.x, p.y - spawn.y)))
+    return this.maze.spawns.reduce((best, spawn) => (clearance(spawn) > clearance(best) ? spawn : best))
   }
 
   private stepJail(dt: number): void {
@@ -289,6 +317,7 @@ export class World {
   private checkEnd(): void {
     if (this.phase !== 'playing') return
     const players = [...this.players.values()]
+    if (!this.rules.hasTeams) return this.checkScoreEnd(players)
     const isStillInside = players.some((p) => p.role === 'hider' && isFree(p))
     if (isStillInside && this.timeLeft > 0) return
     this.phase = 'over'
@@ -296,7 +325,19 @@ export class World {
     this.award(players.filter((p) => p.role === this.winner && !p.sittingOut), config.WIN_POINTS)
   }
 
+  private checkScoreEnd(players: Player[]): void {
+    const contenders = players.filter((p) => !p.sittingOut)
+    if (contenders.length > 1 && this.timeLeft > 0) return
+    this.phase = 'over'
+    this.winner = 'everyone'
+    const best = Math.max(...contenders.map((p) => p.roundScore))
+    if (best > 0) this.award(contenders.filter((p) => p.roundScore === best), config.WIN_POINTS)
+  }
+
   private award(players: Player[], points: number): void {
-    players.forEach((player) => (player.score += points))
+    players.forEach((player) => {
+      player.score += points
+      player.roundScore += points
+    })
   }
 }

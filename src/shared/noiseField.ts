@@ -33,11 +33,11 @@ export class NoiseField {
   }
 
   // Players hear themselves, the other team and fuses, never their own teammates.
-  heardBy(listener: Player): Noise[] {
+  heardBy(listener: Player, hasTeams = true): Noise[] {
     return this.noises
       .filter((noise) => {
         if (noise.sourceId === listener.id) return true
-        if (noise.kind === listener.role) return false
+        if (hasTeams && noise.kind === listener.role) return false
         return Math.hypot(noise.x - listener.x, noise.y - listener.y) <= HEARING_RANGE
       })
       .map(({ sourceId, ...noise }) => noise)

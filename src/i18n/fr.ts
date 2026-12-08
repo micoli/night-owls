@@ -44,7 +44,13 @@ export const fr = {
   modes: {
     contagion: { name: 'Contagion', hint: 'Un caché attrapé devient chercheur.' },
     prison: { name: 'Prison', hint: 'Un caché attrapé est enfermé ; un allié peut le libérer.' },
+    freeForAll: { name: 'Chacun pour soi', hint: 'Éclairez les autres pour marquer. Le meilleur score gagne.' },
   },
+  freeForAllRules:
+    'pas d’équipes. Éclairer un joueur rapporte des points et le renvoie ailleurs. Meilleur score au chrono.',
+  championsWin: (names: string) => `Victoire de ${names}`,
+  nobodyWins: 'Personne n’a marqué',
+  roundScores: (own: number, best: number) => `Manche : ${own} pts · meilleur : ${best}`,
   prisonRules: (seconds: number) =>
     `les cachés attrapés sont enfermés. Restez ${seconds} s près de la cellule, sans chercheur autour, pour les libérer.`,
   jailed: 'Enfermé',
