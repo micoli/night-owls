@@ -38,8 +38,8 @@ export const GameScreen = ({ session, code, active, daylight = false, shareable,
   const rendererRef = useRef<GameRenderer>(null)
   const activeRef = useRef(active)
   const stickRef = useRef<Stick>({ x: 0, y: 0 })
-  const flashlightRef = useRef(true)
-  const [flashlight, setFlashlight] = useState(true)
+  const flashlightRef = useRef(false)
+  const [flashlight, setFlashlight] = useState(false)
   const isTouch = useTouchDevice()
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null)
   activeRef.current = active
@@ -47,17 +47,21 @@ export const GameScreen = ({ session, code, active, daylight = false, shareable,
   const role = self?.role ?? 'hider'
   const exposure = snapshot?.phase === 'playing' ? (self?.exposure ?? 0) : 0
 
-  const toggleFlashlight = () => {
-    flashlightRef.current = !flashlightRef.current
-    setFlashlight(flashlightRef.current)
+  const switchFlashlight = (on: boolean) => {
+    flashlightRef.current = on
+    setFlashlight(on)
   }
+  const toggleFlashlight = () => switchFlashlight(!flashlightRef.current)
 
   useEffect(() => {
     const renderer = new GameRenderer(containerRef.current!)
     rendererRef.current = renderer
     let angle = 0
+    let phase: Snapshot['phase'] | null = null
     const unsubscribe = session.subscribe((next) => {
       angle = next.players.find((p) => p.id === next.selfId)?.angle ?? angle
+      if (next.phase === 'playing' && phase !== 'playing') switchFlashlight(false)
+      phase = next.phase
       renderer.update(next)
       setSnapshot(next)
     })
