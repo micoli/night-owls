@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { onFlashlightToggle, readKeyboard } from '../game/keyboard'
 import { GameRenderer } from '../game/renderer'
+import { isPushed, stickInput, type Stick } from '../game/stickInput'
 import type { Session } from '../net/session'
 import type { Snapshot } from '../shared/types'
 import { ConnectingNotice } from './ConnectingNotice'
 import { Countdown } from './Countdown'
 import { ExposureGauge } from './ExposureGauge'
+import { FlashlightButton } from './FlashlightButton'
 import { GameNotFound } from './GameNotFound'
 import { Hud } from './Hud'
 import { MazeName } from './MazeName'
@@ -15,6 +17,8 @@ import { QuitButton } from './QuitButton'
 import { ReadyCheck } from './ReadyCheck'
 import { ResultScreen } from './ResultScreen'
 import { StartButton } from './StartButton'
+import { TouchPad } from './TouchPad'
+import { useTouchDevice } from './useTouchDevice'
 
 const INPUT_MS = 50
 
@@ -33,26 +37,38 @@ export const GameScreen = ({ session, code, active, daylight = false, shareable,
   const containerRef = useRef<HTMLDivElement>(null)
   const rendererRef = useRef<GameRenderer>(null)
   const activeRef = useRef(active)
+  const stickRef = useRef<Stick>({ x: 0, y: 0 })
+  const flashlightRef = useRef(true)
+  const [flashlight, setFlashlight] = useState(true)
+  const isTouch = useTouchDevice()
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null)
   activeRef.current = active
   const self = snapshot?.players.find((p) => p.id === snapshot.selfId)
   const role = self?.role ?? 'hider'
   const exposure = snapshot?.phase === 'playing' ? (self?.exposure ?? 0) : 0
 
+  const toggleFlashlight = () => {
+    flashlightRef.current = !flashlightRef.current
+    setFlashlight(flashlightRef.current)
+  }
+
   useEffect(() => {
     const renderer = new GameRenderer(containerRef.current!)
     rendererRef.current = renderer
+    let angle = 0
     const unsubscribe = session.subscribe((next) => {
+      angle = next.players.find((p) => p.id === next.selfId)?.angle ?? angle
       renderer.update(next)
       setSnapshot(next)
     })
-    let flashlight = true
     const stopToggle = onFlashlightToggle(() => {
-      if (activeRef.current) flashlight = !flashlight
+      if (activeRef.current) toggleFlashlight()
     })
     const timer = setInterval(() => {
       const keys = activeRef.current ? readKeyboard() : { turn: 0, thrust: 0, sneak: false }
-      session.sendInput({ ...keys, flashlight })
+      const stick = stickRef.current
+      const movement = isPushed(stick) ? stickInput(stick, angle) : keys
+      session.sendInput({ ...movement, flashlight: flashlightRef.current })
     }, INPUT_MS)
     return () => {
       clearInterval(timer)
@@ -79,6 +95,12 @@ export const GameScreen = ({ session, code, active, daylight = false, shareable,
       {snapshot ? <Notices snapshot={snapshot} /> : <ConnectingNotice code={code} />}
       {snapshot?.phase === 'playing' && <MazeName mazeId={snapshot.mazeId} />}
       <Hud snapshot={snapshot} code={code} shareable={shareable} />
+      {isTouch && snapshot && (
+        <>
+          <TouchPad onChange={(stick) => (stickRef.current = stick)} />
+          <FlashlightButton on={flashlight} onToggle={toggleFlashlight} />
+        </>
+      )}
       {!snapshot && onHost && <GameNotFound code={code} onCreate={onHost} onBack={onQuit} />}
       {snapshot?.readyCheck && (
         <ReadyCheck {...snapshot.readyCheck} onAccept={() => session.accept()} />

@@ -38,6 +38,7 @@ export const fr = {
   sneak: 'marcher sans bruit',
   flashlightKey: 'Espace',
   flashlight: 'lampe',
+  movePad: 'Pad de déplacement',
   seeker: 'Chercheur',
   hider: 'Caché',
   spectator: 'Spectateur',

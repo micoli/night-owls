@@ -40,6 +40,7 @@ export const en: Messages = {
   sneak: 'walk silently',
   flashlightKey: 'Space',
   flashlight: 'flashlight',
+  movePad: 'Movement pad',
   seeker: 'Seeker',
   hider: 'Hider',
   spectator: 'Spectator',

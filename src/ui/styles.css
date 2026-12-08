@@ -67,3 +67,14 @@ a { color: #9fc4ff; }
 .invite-dialog button { padding: 6px 18px; cursor: pointer; color: inherit; background: transparent; border: 1px solid #ffffff55; border-radius: 999px; }
 .invite-qr { width: min(256px, 70vw); height: auto; border-radius: 8px; }
 .invite-code { padding-left: 0.16em; font-family: ui-monospace, monospace; font-size: min(42px, 11vw); line-height: 1; letter-spacing: 0.16em; color: #ffd866; user-select: all; }
+.touch-pad, .flashlight-button { position: absolute; bottom: calc(44px + env(safe-area-inset-bottom)); touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; border: 2px solid #ffffff44; border-radius: 50%; background: #0008; }
+.touch-pad { left: 16px; width: 132px; height: 132px; }
+.touch-pad::before { content: ''; position: absolute; inset: 20%; border: 1px dashed #ffffff44; border-radius: 50%; }
+.touch-pad div { position: absolute; width: 30%; height: 30%; transform: translate(-50%, -50%); background: #e8e8f0cc; border-radius: 50%; pointer-events: none; }
+.flashlight-button { right: 16px; width: 76px; height: 76px; font-size: 34px; filter: grayscale(1); opacity: 0.7; }
+.flashlight-button[aria-pressed='true'] { filter: none; opacity: 1; background: #ffd86633; border-color: #ffd866; box-shadow: 0 0 24px #ffd86688; }
+@media (hover: none) and (pointer: coarse) {
+  .exposure { bottom: 200px; }
+  .screen { touch-action: none; }
+  .fullscreen, .debug { height: 100dvh; }
+}
