@@ -25,6 +25,7 @@ export const Hud = ({ snapshot, code }: Props) => {
         {self?.name} : {self && (self.sittingOut ? t.spectator : t[self.role])}
       </span>
       <BatteryGauge level={battery} />
+      <strong>{t.points(self?.score ?? 0)}</strong>
       {snapshot.phase === 'playing' && (
         <span>
           {Math.ceil(snapshot.timeLeft)} s · {t.hidersLeft(hiders)} ·{' '}

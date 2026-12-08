@@ -47,7 +47,7 @@ export class World {
     if (this.players.has(id) || this.players.size >= config.MAX_PLAYERS) return
     const spawn = this.maze.spawns[this.players.size]
     const role: Role = this.phase === 'playing' ? 'seeker' : 'hider'
-    this.players.set(id, { id, name, role, ...spawn, ...freshState, stun: 0 })
+    this.players.set(id, { id, name, role, ...spawn, ...freshState, stun: 0, score: 0 })
   }
 
   remove(id: string): void {
@@ -139,12 +139,13 @@ export class World {
       winner: this.winner,
       selfId: id,
       mazeId: this.mazeId,
-      roster: everyone.map(({ id, name, role, escaped, sittingOut }) => ({
+      roster: everyone.map(({ id, name, role, escaped, sittingOut, score }) => ({
         id,
         name,
         role,
         escaped,
         sittingOut,
+        score,
       })),
       fuses: this.fuses,
       exitOpen: this.exitOpen,
@@ -196,25 +197,31 @@ export class World {
   private infect(dt: number): void {
     const seekers = [...this.players.values()].filter((p) => p.role === 'seeker' && isActive(p))
     this.players.forEach((player) => {
-      if (player.role === 'seeker' || !isActive(player)) return
-      const rate = this.catchRate(player, seekers)
+      if (player.role === 'seeker' || !isActive(player) || this.isSheltered(player)) {
+        player.exposure = 0
+        return
+      }
+      const touching = seekers.filter((seeker) => this.isTouching(seeker, player))
+      const lighting = seekers.filter((seeker) => isLit(this.maze, seeker, player))
+      if (touching.length === 0 && lighting.length === 0) {
+        player.exposure = 0
+        return
+      }
+      const seconds = touching.length > 0 ? config.CONTACT_CATCH_SECONDS : config.CATCH_SECONDS
       // Exposure is the capture progress, from 0 to 1.
-      player.exposure = rate > 0 ? player.exposure + dt * rate : 0
+      player.exposure += dt / seconds
       if (player.exposure < 1) return
+      this.award([...new Set([...touching, ...lighting])], config.CAPTURE_POINTS)
       Object.assign(player, { role: 'seeker', exposure: 0, stun: config.INFECTION_STUN_SECONDS })
     })
   }
 
-  private catchRate(hider: Player, seekers: Player[]): number {
-    if (this.isSheltered(hider)) return 0
-    const isTouched = seekers.some(
-      (seeker) =>
-        seeker.stun === 0 &&
-        isNear(seeker, hider, config.CONTACT_RADIUS) &&
-        hasLineOfSight(this.maze, seeker, hider),
+  private isTouching(seeker: Player, hider: Player): boolean {
+    return (
+      seeker.stun === 0 &&
+      isNear(seeker, hider, config.CONTACT_RADIUS) &&
+      hasLineOfSight(this.maze, seeker, hider)
     )
-    if (isTouched) return 1 / config.CONTACT_CATCH_SECONDS
-    return seekers.some((seeker) => isLit(this.maze, seeker, hider)) ? 1 / config.CATCH_SECONDS : 0
   }
 
   private tryEscape(player: Player): void {
@@ -237,6 +244,10 @@ export class World {
     const progress = Math.min(1, Math.max(0, fuse.progress + change))
     if (progress === fuse.progress) return
     fuse.progress = progress
+    // Only a full activation or a full sabotage scores, so partial back and forth cannot be farmed.
+    const isActivation = progress === 1 && !fuse.activated
+    const isSabotage = progress === 0 && fuse.activated
+    if (isActivation || isSabotage) this.award(nearby, config.FUSE_POINTS)
     this.noises.emit(`fuse-${fuse.x}-${fuse.y}`, 'fuse', fuse)
   }
 
@@ -253,5 +264,10 @@ export class World {
     if (isStillInside && this.timeLeft > 0) return
     this.phase = 'over'
     this.winner = players.some((p) => p.escaped) ? 'hider' : 'seeker'
+    this.award(players.filter((p) => p.role === this.winner && !p.sittingOut), config.WIN_POINTS)
+  }
+
+  private award(players: Player[], points: number): void {
+    players.forEach((player) => (player.score += points))
   }
 }

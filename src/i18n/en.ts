@@ -21,6 +21,7 @@ export const en: Messages = {
   gameNotFoundHint: (code) => `Nobody answers on code ${code}.`,
   createWithCode: 'Create the game with this code',
   back: 'Back',
+  points: (count) => `${count} pts`,
   debugMode: 'Debug mode (several screens)',
   hiders: 'Hiders',
   seekers: 'Seekers',

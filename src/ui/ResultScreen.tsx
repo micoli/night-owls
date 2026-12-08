@@ -25,10 +25,11 @@ export const ResultScreen = ({ snapshot, winner, onRestart }: Props) => {
         <h2>{self?.sittingOut ? t.roundOver : hasWon ? t.victory : t.defeat}</h2>
         <p>{winner === 'seeker' ? t.seekersWin : t.hidersWin}</p>
         <ul>
-          {snapshot.roster.map((player) => (
+          {[...snapshot.roster].sort((a, b) => b.score - a.score).map((player) => (
             <li key={player.id} className={player.id === snapshot.selfId ? 'me' : undefined}>
               <span>{player.name}</span>
               <span>{describe(player, t)}</span>
+              <strong>{t.points(player.score)}</strong>
             </li>
           ))}
         </ul>

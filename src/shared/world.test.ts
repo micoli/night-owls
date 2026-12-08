@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import {
   BATTERY_SECONDS,
+  CAPTURE_POINTS,
   CATCH_SECONDS,
   CONTACT_CATCH_SECONDS,
   CONTACT_RADIUS,
   FUSE_DRIFT_SECONDS,
+  FUSE_POINTS,
+  WIN_POINTS,
   COUNTDOWN_SECONDS,
   FUSES_TO_OPEN_EXIT,
   FUSE_SECONDS,
@@ -283,6 +286,40 @@ describe('World', () => {
     expect(fuse.progress).toBeCloseTo(0.75)
     world.step(FUSE_DRIFT_SECONDS)
     expect(fuse.progress).toBe(1)
+  })
+
+  it('scores a completed activation and a completed sabotage', () => {
+    const { world, seeker, hider } = setup()
+    aim(world, Math.PI)
+    Object.assign(hider, FUSE_SPOTS[0])
+    world.step(FUSE_SECONDS)
+    world.step(0.1)
+    expect(hider.score).toBe(FUSE_POINTS)
+    Object.assign(hider, { x: 4.5, y: 1.5 })
+    Object.assign(seeker, FUSE_SPOTS[0])
+    world.step(FUSE_SECONDS / 2)
+    expect(seeker.score).toBe(0)
+    world.step(FUSE_SECONDS / 2)
+    expect(seeker.score).toBe(FUSE_POINTS)
+  })
+
+  it('scores the winning team and keeps the score on the next round', () => {
+    const { world, seeker, hider } = setup()
+    aim(world, Math.PI)
+    world.step(ROUND_SECONDS)
+    expect(seeker.score).toBe(WIN_POINTS)
+    expect(hider.score).toBe(0)
+    world.start(1)
+    expect(world.snapshotFor('hider').roster.map((p) => p.score)).toEqual([WIN_POINTS, 0])
+  })
+
+  it('scores the seeker who captures a hider', () => {
+    const { world, seeker, hider } = setup()
+    aim(world, 0)
+    world.step(CATCH_SECONDS)
+    expect(hider.role).toBe('seeker')
+    expect(seeker.score).toBe(CAPTURE_POINTS + WIN_POINTS)
+    expect(hider.score).toBe(WIN_POINTS)
   })
 
   const lobby = () => {

@@ -22,6 +22,8 @@ export interface Player {
   sittingOut: boolean
   exposure: number
   stun: number
+  // Kept from one round to the next.
+  score: number
 }
 
 // A flashlight whose holder is out of sight but whose light is not.
@@ -49,6 +51,7 @@ export interface RosterEntry {
   role: Role
   escaped: boolean
   sittingOut: boolean
+  score: number
 }
 
 export interface Snapshot {

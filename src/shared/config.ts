@@ -31,3 +31,6 @@ export const NOISE_LIFETIME_SECONDS = 1.2
 export const HEARING_RANGE = 9
 export const NOISE_BLUR = 0.7
 export const MAX_PLAYERS = 8
+export const WIN_POINTS = 100
+export const FUSE_POINTS = 15
+export const CAPTURE_POINTS = 20

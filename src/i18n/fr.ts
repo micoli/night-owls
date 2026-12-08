@@ -19,6 +19,7 @@ export const fr = {
   gameNotFoundHint: (code: string) => `Personne ne répond sur le code ${code}.`,
   createWithCode: 'Créer la partie avec ce code',
   back: 'Retour',
+  points: (count: number) => `${count} pts`,
   debugMode: 'Mode debug (plusieurs écrans)',
   hiders: 'Cachés',
   seekers: 'Chercheurs',
