@@ -7,11 +7,12 @@ import { createTrysteroTransport } from '../net/trysteroTransport'
 import { DebugGrid } from './DebugGrid'
 import { GameScreen } from './GameScreen'
 import { Home } from './Home'
+import { isLocalHost } from './isLocalHost'
 import { invitedCode, isAutoJoin, rememberCode } from './invite'
 import { loadPlayerName } from './playerName'
 import { useI18n } from '../i18n/language'
 
-const debugPlayers = Number(new URLSearchParams(location.search).get('debug'))
+const debugPlayers = isLocalHost(location.hostname) ? Number(new URLSearchParams(location.search).get('debug')) : 0
 
 interface Game {
   session: Session

@@ -3,6 +3,7 @@ import { useState, type FormEvent, type PointerEvent } from 'react'
 import type { Role } from '../shared/types'
 import { HowToPlay } from './HowToPlay'
 import { CODE_LENGTH, invitedCode } from './invite'
+import { isLocalHost } from './isLocalHost'
 import { LanguageSwitch } from './LanguageSwitch'
 import { createPlayerName, loadPlayerName, savePlayerName } from './playerName'
 import './home.css'
@@ -99,7 +100,7 @@ export const Home = ({ onSolo, onCreate, onJoin }: Props) => {
       </section>
 
       <HowToPlay />
-      <a href="?debug=3">{t.debugMode}</a>
+      {isLocalHost(location.hostname) && <a href="?debug=3">{t.debugMode}</a>}
     </main>
   )
 }
