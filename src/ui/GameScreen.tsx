@@ -22,12 +22,13 @@ interface Props {
   code: string
   active: boolean
   daylight?: boolean
+  shareable?: boolean
   onQuit?: () => void
   onHost?: () => void
   onFocus?: () => void
 }
 
-export const GameScreen = ({ session, code, active, daylight = false, onQuit, onHost, onFocus }: Props) => {
+export const GameScreen = ({ session, code, active, daylight = false, shareable, onQuit, onHost, onFocus }: Props) => {
   const containerRef = useRef<HTMLDivElement>(null)
   const rendererRef = useRef<GameRenderer>(null)
   const activeRef = useRef(active)
@@ -76,7 +77,7 @@ export const GameScreen = ({ session, code, active, daylight = false, onQuit, on
       <div className={`role-frame ${role}`} />
       {snapshot && <Notices snapshot={snapshot} />}
       {snapshot?.phase === 'playing' && <MazeName mazeId={snapshot.mazeId} />}
-      <Hud snapshot={snapshot} code={code} />
+      <Hud snapshot={snapshot} code={code} shareable={shareable} />
       {!snapshot && onHost && <GameNotFound code={code} onCreate={onHost} onBack={onQuit} />}
       {snapshot?.readyCheck && (
         <ReadyCheck {...snapshot.readyCheck} onAccept={() => session.accept()} />

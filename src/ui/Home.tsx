@@ -2,6 +2,7 @@ import { useI18n } from '../i18n/language'
 import { useState, type FormEvent, type PointerEvent } from 'react'
 import type { Role } from '../shared/types'
 import { HowToPlay } from './HowToPlay'
+import { invitedCode } from './invite'
 import { LanguageSwitch } from './LanguageSwitch'
 import { createPlayerName, loadPlayerName, savePlayerName } from './playerName'
 import './home.css'
@@ -31,7 +32,7 @@ export const Home = ({ onSolo, onCreate, onJoin }: Props) => {
   const { t } = useI18n()
   const [savedName] = useState(loadPlayerName)
   const [name, setName] = useState(savedName)
-  const [code, setCode] = useState('')
+  const [code, setCode] = useState(() => invitedCode().slice(0, CODE_LENGTH))
   const playerName = name.trim() || savedName
 
   const rename = (value: string) => {

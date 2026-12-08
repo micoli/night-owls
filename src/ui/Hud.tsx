@@ -2,13 +2,15 @@ import { useI18n } from '../i18n/language'
 import { FUSES_TO_OPEN_EXIT } from '../shared/config'
 import type { Snapshot } from '../shared/types'
 import { BatteryGauge } from './BatteryGauge'
+import { InviteButton } from './InviteButton'
 
 interface Props {
   snapshot: Snapshot | null
   code: string
+  shareable?: boolean
 }
 
-export const Hud = ({ snapshot, code }: Props) => {
+export const Hud = ({ snapshot, code, shareable }: Props) => {
   const { t } = useI18n()
   if (!snapshot) return <div className="hud">{t.connecting(code)}</div>
 
@@ -20,7 +22,7 @@ export const Hud = ({ snapshot, code }: Props) => {
 
   return (
     <div className="hud">
-      <strong>{code}</strong>
+      {shareable ? <InviteButton code={code} /> : <strong>{code}</strong>}
       <span>
         {self?.name} : {self && (self.sittingOut ? t.spectator : t[self.role])}
       </span>

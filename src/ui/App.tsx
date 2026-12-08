@@ -13,14 +13,14 @@ const debugPlayers = Number(new URLSearchParams(location.search).get('debug'))
 
 export const App = () => {
   const { t } = useI18n()
-  const [game, setGame] = useState<{ session: Session; code: string; guestName?: string } | null>(null)
+  const [game, setGame] = useState<{ session: Session; code: string; solo?: boolean; guestName?: string } | null>(null)
 
   if (debugPlayers) return <DebugGrid count={Math.min(Math.max(debugPlayers, 2), 4)} />
 
   if (!game) {
     return (
       <Home
-        onSolo={(name, role) => setGame({ code: t.solo, session: createSoloSession(name, role) })}
+        onSolo={(name, role) => setGame({ code: t.solo, solo: true, session: createSoloSession(name, role) })}
         onCreate={(name, code) =>
           setGame({ code, session: new HostSession(createTrysteroTransport(code), name) })
         }
@@ -50,6 +50,7 @@ export const App = () => {
         session={game.session}
         code={code}
         active
+        shareable={!game.solo}
         onQuit={quit}
         onHost={guestName ? hostSameCode : undefined}
       />
