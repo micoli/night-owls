@@ -1,8 +1,8 @@
 export const fr = {
-  title: 'Cache-cache dans le noir',
-  titleTop: 'Cache-cache',
-  titleBottom: 'dans le noir',
-  tagline: "Une lampe, des murs, et quelqu'un qui te cherche.",
+  title: 'Night Owls',
+  titleTop: 'Night',
+  titleBottom: 'Owls',
+  tagline: "Tu n'es pas seul dans le noir.",
   language: 'Langue',
   nickname: 'Pseudo',
   newName: 'Nouveau pseudo',

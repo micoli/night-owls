@@ -1,10 +1,10 @@
 import type { Messages } from './fr'
 
 export const en: Messages = {
-  title: 'Hide and seek in the dark',
-  titleTop: 'Hide and seek',
-  titleBottom: 'in the dark',
-  tagline: 'A flashlight, some walls, and someone looking for you.',
+  title: 'Night Owls',
+  titleTop: 'Night',
+  titleBottom: 'Owls',
+  tagline: "You're not alone in the dark.",
   language: 'Language',
   nickname: 'Nickname',
   newName: 'New nickname',
