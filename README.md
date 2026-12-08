@@ -6,37 +6,37 @@ Multiplayer isometric 3D hide-and-seek in the dark, with flashlights, playable i
 
 ## How to play
 
-2 to 8 players. One of them starts as the seeker, everyone else hides. A round lasts 180 seconds, in one of 21 mazes.
+2 to 8 players. One of them starts as the owl, everyone else is prey. A round lasts 180 seconds, in one of 21 mazes.
 
-**Hiders** switch on 3 fuses to open the exit, then escape.
+**Prey** switch on 3 fuses to open the exit, then escape.
 
-**Seekers** light up a hider for 1.2 s, or stay in contact for 0.5 s to catch them. They can also sabotage the fuses.
+**Owls** light up a prey for 1.2 s, or stay in contact for 0.5 s to catch them. They can also sabotage the fuses.
 
-The hiders win if at least one of them escapes. Otherwise the seekers win.
+The prey win if at least one of them escapes. Otherwise the owls win.
 
 ### Game modes
 
 Anyone can pick the mode between two rounds.
 
-| Mode | A caught player… | Seekers at the start |
+| Mode | A caught player… | Owls at the start |
 |---|---|---|
-| Contagion | becomes a seeker | 1 |
+| Contagion | becomes an owl | 1 |
 | Prison | is locked in a cell, in the middle of the maze | 1 for up to 4 players, 2 beyond |
 | Free for all | restarts elsewhere | none: everyone hunts everyone |
-| Armed prey | becomes a seeker | 1 |
+| Armed prey | becomes an owl | 1 |
 
-In Prison mode, a free hider staying 3 s by the cell, with no seeker around, frees every inmate. Freed hiders cannot be caught for 3 s. The seekers win as soon as no hider is left free.
+In Prison mode, a free prey staying 3 s by the cell, with no owl around, frees every inmate. Freed prey cannot be caught for 3 s. The owls win as soon as no prey is left free.
 
 Free for all has no teams, fuses or exit. Lighting a player for 1.2 s scores 20 points; contact alone does nothing. The caught player restarts far from the others, protected for 3 s. The best score of the round wins when time runs out, and earns 100 points.
 
-Armed prey is Contagion with a flash for the hiders: it blinds every seeker within 4 cells and in sight for 2.5 s. Blinded seekers cannot move, light or catch. A flash costs half the battery, needs 6 s before the next one, and everyone hears it.
+Armed prey is Contagion with a flash for the prey: it blinds every owl within 4 cells and in sight for 2.5 s. Blinded owls cannot move, light or catch. A flash costs half the battery, needs 6 s before the next one, and everyone hears it.
 
 ### Worth knowing
 
 - Running makes noise that the other team can hear. Walking silently does not, at half speed.
 - A flashlight gives you away, and its battery drains. Chargers refill it.
-- Once the exit is open, the area around it protects hiders and jams seekers' flashlights.
-- A player who joins during a round joins the seekers, except in Free for all.
+- Once the exit is open, the area around it protects prey and jams the owls' flashlights.
+- A player who joins during a round joins the owls, except in Free for all.
 
 ### Score
 
@@ -45,7 +45,7 @@ Scores add up from one round to the next.
 | Action | Points |
 |---|---|
 | Being on the winning team | 100 |
-| Capturing a hider | 20 |
+| Capturing a prey | 20 |
 | Freeing the inmates (Prison) | 15 |
 | Activating or sabotaging a fuse | 15 |
 
@@ -71,7 +71,7 @@ Create a game, then select its code at the top left to copy the invite link and 
 
 The game runs in the browser of the player who created it: it ends when they leave.
 
-A solo mode lets you play against bots, as a hider or as a seeker.
+A solo mode lets you play against bots, as a prey or as an owl.
 
 ## Development
 
