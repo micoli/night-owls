@@ -3,6 +3,7 @@ import { onFlashlightToggle, readKeyboard } from '../game/keyboard'
 import { GameRenderer } from '../game/renderer'
 import type { Session } from '../net/session'
 import type { Snapshot } from '../shared/types'
+import { ConnectingNotice } from './ConnectingNotice'
 import { Countdown } from './Countdown'
 import { ExposureGauge } from './ExposureGauge'
 import { GameNotFound } from './GameNotFound'
@@ -75,7 +76,7 @@ export const GameScreen = ({ session, code, active, daylight = false, shareable,
       {!!snapshot?.countdown && <Countdown seconds={snapshot.countdown} />}
       {exposure > 0 && <ExposureGauge exposure={exposure} />}
       <div className={`role-frame ${role}`} />
-      {snapshot && <Notices snapshot={snapshot} />}
+      {snapshot ? <Notices snapshot={snapshot} /> : <ConnectingNotice code={code} />}
       {snapshot?.phase === 'playing' && <MazeName mazeId={snapshot.mazeId} />}
       <Hud snapshot={snapshot} code={code} shareable={shareable} />
       {!snapshot && onHost && <GameNotFound code={code} onCreate={onHost} onBack={onQuit} />}

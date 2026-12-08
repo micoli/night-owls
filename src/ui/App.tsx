@@ -7,13 +7,34 @@ import { createTrysteroTransport } from '../net/trysteroTransport'
 import { DebugGrid } from './DebugGrid'
 import { GameScreen } from './GameScreen'
 import { Home } from './Home'
+import { invitedCode, isAutoJoin, rememberCode } from './invite'
+import { loadPlayerName } from './playerName'
 import { useI18n } from '../i18n/language'
 
 const debugPlayers = Number(new URLSearchParams(location.search).get('debug'))
 
+interface Game {
+  session: Session
+  code: string
+  solo?: boolean
+  guestName?: string
+}
+
+const joinGame = (code: string, name: string): Game => ({
+  code,
+  guestName: name,
+  session: new GuestSession(createTrysteroTransport(code), name),
+})
+
+const joinInvitedGame = () => {
+  const code = invitedCode()
+  if (!code || !isAutoJoin() || debugPlayers) return null
+  return joinGame(code, loadPlayerName())
+}
+
 export const App = () => {
   const { t } = useI18n()
-  const [game, setGame] = useState<{ session: Session; code: string; solo?: boolean; guestName?: string } | null>(null)
+  const [game, setGame] = useState<Game | null>(joinInvitedGame)
 
   if (debugPlayers) return <DebugGrid count={Math.min(Math.max(debugPlayers, 2), 4)} />
 
@@ -24,15 +45,14 @@ export const App = () => {
         onCreate={(name, code) =>
           setGame({ code, session: new HostSession(createTrysteroTransport(code), name) })
         }
-        onJoin={(name, code) =>
-          setGame({ code, guestName: name, session: new GuestSession(createTrysteroTransport(code), name) })
-        }
+        onJoin={(name, code) => setGame(joinGame(code, name))}
       />
     )
   }
 
   const quit = () => {
     game.session.leave()
+    if (!game.solo) rememberCode(game.code)
     setGame(null)
   }
 
