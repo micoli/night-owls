@@ -24,6 +24,8 @@ import { TouchPad } from './TouchPad'
 import { useTouchDevice } from './useTouchDevice'
 
 const INPUT_MS = 50
+const CENTER: Stick = { x: 0, y: 0 }
+const STILL = { turn: 0, thrust: 0, sneak: false }
 
 interface Props {
   session: Session
@@ -40,7 +42,7 @@ export const GameScreen = ({ session, code, active, daylight = false, shareable,
   const containerRef = useRef<HTMLDivElement>(null)
   const rendererRef = useRef<GameRenderer>(null)
   const activeRef = useRef(active)
-  const stickRef = useRef<Stick>({ x: 0, y: 0 })
+  const stickRef = useRef<Stick>(CENTER)
   const flashlightRef = useRef(false)
   const flashRef = useRef(false)
   const [flashlight, setFlashlight] = useState(false)
@@ -76,9 +78,9 @@ export const GameScreen = ({ session, code, active, daylight = false, shareable,
       if (activeRef.current) flashRef.current = true
     })
     const timer = setInterval(() => {
-      const keys = activeRef.current ? readKeyboard() : { turn: 0, thrust: 0, sneak: false }
-      const stick = stickRef.current
-      const movement = isPushed(stick) ? stickInput(stick, angle) : keys
+      const keys = activeRef.current ? readKeyboard() : CENTER
+      const stick = isPushed(stickRef.current) ? stickRef.current : keys
+      const movement = isPushed(stick) ? stickInput(stick, angle) : STILL
       session.sendInput({ ...movement, flashlight: flashlightRef.current, flash: flashRef.current })
       flashRef.current = false
     }, INPUT_MS)

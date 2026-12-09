@@ -1,3 +1,6 @@
+import { SNEAK_FACTOR } from '../shared/config'
+import type { Stick } from './stickInput'
+
 const pressed = new Set<string>()
 const toggleListeners = new Set<() => void>()
 const flashListeners = new Set<() => void>()
@@ -33,8 +36,11 @@ const axis = (negative: string[], positive: string[]): number =>
   Number(positive.some((key) => pressed.has(key))) - Number(negative.some((key) => pressed.has(key)))
 
 // Physical key codes, so WASD also covers ZQSD on AZERTY layouts.
-export const readKeyboard = () => ({
-  turn: axis(['KeyA', 'ArrowLeft'], ['KeyD', 'ArrowRight']),
-  thrust: axis(['KeyS', 'ArrowDown'], ['KeyW', 'ArrowUp']),
-  sneak: pressed.has('ShiftLeft') || pressed.has('ShiftRight'),
-})
+export const readKeyboard = (): Stick => {
+  const x = axis(['KeyA', 'ArrowLeft'], ['KeyD', 'ArrowRight'])
+  const y = axis(['KeyW', 'ArrowUp'], ['KeyS', 'ArrowDown'])
+  const isSneaking = pressed.has('ShiftLeft') || pressed.has('ShiftRight')
+  // Keys act as a stick: fully pushed to run, halfway to sneak.
+  const scale = (isSneaking ? SNEAK_FACTOR : 1) / (Math.hypot(x, y) || 1)
+  return { x: x * scale, y: y * scale }
+}

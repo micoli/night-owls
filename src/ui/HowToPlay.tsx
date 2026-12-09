@@ -24,8 +24,6 @@ export const HowToPlay = () => {
       <strong>{t.modes.armedPrey.name}</strong> : {t.armedPreyRules(config.FLASH_BLIND_SECONDS)}
     </p>
     <dl>
-      <dt>{t.turnKeys}</dt>
-      <dd>{t.turn}</dd>
       <dt>{t.moveKeys}</dt>
       <dd>{t.move}</dd>
       <dt>{t.sneakKey}</dt>

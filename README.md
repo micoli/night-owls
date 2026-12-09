@@ -58,7 +58,7 @@ Scores add up from one round to the next.
 | Flashlight | `Space` | Button, bottom right |
 | Flash (Armed prey) | `E` | ⚡ button |
 
-With the keyboard, left and right turn the character. With the pad, the character heads where you push.
+Directions are those of the screen: the character heads where you point, whichever way it is facing.
 
 ## Joining a game
 

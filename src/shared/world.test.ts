@@ -15,6 +15,7 @@ import {
   READY_CHECK_SECONDS,
   RECHARGE_SECONDS,
   ROUND_SECONDS,
+  TURN_SPEED,
 } from './config'
 import { isWall } from './map'
 import { MAZES } from './mazes'
@@ -99,7 +100,7 @@ describe('World', () => {
   it('turns the player and moves along the heading', () => {
     const { world, seeker } = setup()
     world.setInput('seeker', { turn: 1, thrust: 0, sneak: false, flashlight: true })
-    world.step(0.5)
+    world.step(Math.PI / 2 / TURN_SPEED)
     expect(seeker.angle).toBeCloseTo(Math.PI / 2)
     world.setInput('seeker', { turn: 0, thrust: 1, sneak: false, flashlight: true })
     world.step(0.1)

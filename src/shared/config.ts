@@ -1,6 +1,7 @@
 export const PLAYER_RADIUS = 0.3
 export const SPEED = { hider: 3.4, seeker: 3.6 }
-export const TURN_SPEED = Math.PI
+// A half turn takes 0.6 s.
+export const TURN_SPEED = Math.PI / 0.6
 export const CONE_RANGE = 7
 export const CONE_HALF_ANGLE = Math.PI / 7
 export const HALO_RANGE = 1.5

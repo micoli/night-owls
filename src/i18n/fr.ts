@@ -31,10 +31,8 @@ export const fr = {
     `Activez ${fuses} bornes pour ouvrir la sortie, puis évadez-vous avant la fin des ${seconds} secondes.`,
   seekerRules: (seconds: number) =>
     `Éclairez une proie pendant ${seconds.toLocaleString('fr')} s ou touchez-la : elle rejoint votre camp (ou part en prison). Sabotez les bornes.`,
-  turnKeys: 'Q / D',
-  moveKeys: 'Z / S',
-  turn: 'tourner',
-  move: 'avancer, reculer',
+  moveKeys: 'Z Q S D',
+  move: 'se déplacer',
   sneakKey: 'Maj',
   sneak: 'marcher sans bruit',
   flashlightKey: 'Espace',
@@ -100,7 +98,7 @@ export const fr = {
   battery: 'Batterie',
   minimap: 'Carte des zones découvertes',
   debugHelp:
-    'Écran actif : survol ou touches 1-4 · Q/D tourner · Z/S avancer, reculer · Maj : marche discrète · Espace : lampe',
+    'Écran actif : survol ou touches 1-4 · ZQSD : se déplacer · Maj : marche discrète · Espace : lampe',
   daylight: 'Plein jour',
   revealAll: 'Tout révéler',
   latency: (ms: number) => `Latence ${ms} ms`,

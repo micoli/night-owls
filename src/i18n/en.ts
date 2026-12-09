@@ -33,10 +33,8 @@ export const en: Messages = {
     `Switch on ${fuses} fuses to open the exit, then escape before the ${seconds} seconds run out.`,
   seekerRules: (seconds) =>
     `Light up a prey for ${seconds} s or touch them: they join your side (or go to jail). Sabotage the fuses.`,
-  turnKeys: 'A / D',
-  moveKeys: 'W / S',
-  turn: 'turn',
-  move: 'forward, backward',
+  moveKeys: 'W A S D',
+  move: 'move',
   sneakKey: 'Shift',
   sneak: 'walk silently',
   flashlightKey: 'Space',
@@ -101,7 +99,7 @@ export const en: Messages = {
   battery: 'Battery',
   minimap: 'Map of discovered areas',
   debugHelp:
-    'Active screen: hover or keys 1-4 · A/D turn · W/S forward, backward · Shift: sneak · Space: flashlight',
+    'Active screen: hover or keys 1-4 · WASD: move · Shift: sneak · Space: flashlight',
   daylight: 'Daylight',
   revealAll: 'Reveal all',
   latency: (ms) => `Latency ${ms} ms`,
