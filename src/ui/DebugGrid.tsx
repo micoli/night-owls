@@ -8,10 +8,10 @@ import { GameScreen } from './GameScreen'
 
 const createGame = (count: number) => {
   const hub = new LocalHub()
-  const host = new HostSession(hub.connect('host'), 'P1')
+  const host = new HostSession(hub.connect('host'), { name: 'P1', token: 'p1' })
   const guests = Array.from(
     { length: count - 1 },
-    (_, i) => new GuestSession(hub.connect(`guest-${i}`), `P${i + 2}`),
+    (_, i) => new GuestSession(hub.connect(`guest-${i}`), { name: `P${i + 2}`, token: `p${i + 2}` }),
   )
   return { hub, host, sessions: [host, ...guests] as Session[] }
 }

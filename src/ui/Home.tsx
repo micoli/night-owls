@@ -1,3 +1,4 @@
+import { saveNetDebug, useNetDebug } from '@micoli/p2p-game'
 import { useI18n } from '../i18n/language'
 import { useState, type FormEvent, type PointerEvent } from 'react'
 import type { Role } from '../shared/types'
@@ -34,6 +35,7 @@ export const Home = ({ onSolo, onCreate, onJoin }: Props) => {
   const [name, setName] = useState(savedName)
   const [code, setCode] = useState(() => invitedCode() ?? '')
   const playerName = name.trim() || savedName
+  const netDebug = useNetDebug()
 
   const rename = (value: string) => {
     setName(value)
@@ -100,6 +102,10 @@ export const Home = ({ onSolo, onCreate, onJoin }: Props) => {
       </section>
 
       <HowToPlay />
+      <label className="home-net-debug" title={t.netDebugHint}>
+        <input type="checkbox" checked={netDebug} onChange={(e) => saveNetDebug(e.target.checked)} />
+        {t.netDebug}
+      </label>
       {isLocalHost(location.hostname) && <a href="?debug=3">{t.debugMode}</a>}
     </main>
   )

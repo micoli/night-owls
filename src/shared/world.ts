@@ -5,9 +5,9 @@ import { isExit, type Maze } from './map'
 import { MAZES } from './mazes'
 import { GAME_MODES, MODE_RULES } from './modes'
 import { move } from './movement'
-import { NoiseField } from './noiseField'
+import { NoiseField, type NoiseFieldSave } from './noiseField'
 import { isInSafeZone } from './safeZone'
-import type { Fuse, GameMode, Input, Phase, Player, Role, Snapshot, Winner } from './types'
+import type { Action, Fuse, GameMode, Input, Phase, Player, Role, Snapshot, Winner } from './types'
 import { canSee, canSeeBeam, hasLineOfSight, isLit } from './visibility'
 
 const IDLE: Input = { turn: 0, thrust: 0, sneak: false, flashlight: false }
@@ -24,6 +24,22 @@ const isFree = (player: Player) => isActive(player) && !player.jailed
 
 const freshState = { sittingOut: false, battery: 1, escaped: false, exposure: 0, flashlight: false, angle: 0, jailed: false, immunity: 0, roundScore: 0, blinded: 0, flashCooldown: 0 }
 
+// Plain data, so that a successor or a saved game can resume the world.
+export interface WorldSave {
+  phase: Phase
+  countdown: number
+  timeLeft: number
+  winner: Winner | null
+  mode: GameMode
+  mazeId: number
+  jail: { x: number; y: number; progress: number } | null
+  fuses: Fuse[]
+  players: Player[]
+  inputs: [string, Input][]
+  readyCheck: { secondsLeft: number; accepted: string[] } | null
+  noises: NoiseFieldSave
+}
+
 export class World {
   phase: Phase = 'lobby'
   countdown = 0
@@ -38,6 +54,12 @@ export class World {
   chooseMaze = (current: number) =>
     (current + 1 + Math.floor(Math.random() * (MAZES.length - 1))) % MAZES.length
   readonly players = new Map<string, Player>()
+  // Bumped by every change of phase, roster or mode: what a successor must not miss.
+  revision = 0
+  host = ''
+  hostMigration = true
+  // Players who must come back to the new host before the time runs out.
+  private readonly held = new Map<string, number>()
   private readonly inputs = new Map<string, Input>()
   // Kept apart from the inputs, so that a short press is never overwritten before the next step.
   private readonly flashRequests = new Set<string>()
@@ -56,22 +78,94 @@ export class World {
     return this.fuses.filter((fuse) => fuse.progress >= 1).length >= config.FUSES_TO_OPEN_EXIT
   }
 
-  add(id: string, name: string): void {
-    if (this.players.has(id) || this.players.size >= config.MAX_PLAYERS) return
+  static restore(save: WorldSave): World {
+    const world = new World()
+    const saved = structuredClone(save)
+    Object.assign(world, {
+      phase: saved.phase,
+      countdown: saved.countdown,
+      timeLeft: saved.timeLeft,
+      winner: saved.winner,
+      mode: saved.mode,
+      mazeId: saved.mazeId,
+      fuses: saved.fuses,
+    })
+    world.jail = saved.jail && Object.assign(new Jail(saved.jail.x, saved.jail.y), { progress: saved.jail.progress })
+    saved.players.forEach((player) => world.players.set(player.id, player))
+    saved.inputs.forEach(([id, input]) => world.inputs.set(id, input))
+    world.readyCheck = saved.readyCheck && { ...saved.readyCheck, accepted: new Set(saved.readyCheck.accepted) }
+    world.noises.load(saved.noises)
+    return world
+  }
+
+  save(): WorldSave {
+    return structuredClone({
+      phase: this.phase,
+      countdown: this.countdown,
+      timeLeft: this.timeLeft,
+      winner: this.winner,
+      mode: this.mode,
+      mazeId: this.mazeId,
+      jail: this.jail && { x: this.jail.x, y: this.jail.y, progress: this.jail.progress },
+      fuses: this.fuses,
+      players: [...this.players.values()],
+      inputs: [...this.inputs],
+      readyCheck: this.readyCheck && { ...this.readyCheck, accepted: [...this.readyCheck.accepted] },
+      noises: this.noises.save(),
+    })
+  }
+
+  // The player who takes over if the host disappears.
+  successor(): string | null {
+    if (!this.hostMigration) return null
+    return [...this.players.keys()].find((id) => id !== this.host) ?? null
+  }
+
+  has(id: string): boolean {
+    return this.players.has(id)
+  }
+
+  nameOf(id: string): string | undefined {
+    return this.players.get(id)?.name
+  }
+
+  act(id: string, action: Action): void {
+    if (action.kind === 'start') return this.requestStart(id)
+    if (action.kind === 'accept') return this.accept(id)
+    if (action.kind === 'mode') return this.setMode(action.mode)
+  }
+
+  holdPlacesBut(id: string): void {
+    this.players.forEach((_, playerId) => {
+      if (playerId !== id) this.held.set(playerId, config.REJOIN_SECONDS)
+    })
+  }
+
+  reconnect(id: string): void {
+    this.held.delete(id)
+  }
+
+  add(id: string, name: string): boolean {
+    if (this.players.has(id) || this.players.size >= config.MAX_PLAYERS) return false
     const spawn = this.maze.spawns[this.players.size]
     const role: Role = this.phase === 'playing' && this.rules.hasTeams ? 'seeker' : 'hider'
     this.players.set(id, { id, name, role, ...spawn, ...freshState, stun: 0, score: 0 })
+    this.revision++
+    return true
   }
 
   remove(id: string): void {
     this.players.delete(id)
     this.inputs.delete(id)
+    this.held.delete(id)
+    this.revision++
     this.checkEnd()
   }
 
   setMode(mode: GameMode): void {
     if (this.phase === 'playing' || this.readyCheck || !GAME_MODES.includes(mode)) return
     this.mode = mode
+    this.revision++
   }
 
   setInput(id: string, input: Input): void {
@@ -84,6 +178,7 @@ export class World {
     if (this.readyCheck || this.phase === 'playing' || this.players.size < 2) return
     if (!this.players.has(requesterId)) return
     this.readyCheck = { secondsLeft: config.READY_CHECK_SECONDS, accepted: new Set([requesterId]) }
+    this.revision++
   }
 
   accept(id: string): void {
@@ -118,6 +213,24 @@ export class World {
   }
 
   step(dt: number): void {
+    const before = this.landmarks()
+    this.advance(dt)
+    if (this.landmarks() !== before) this.revision++
+  }
+
+  private landmarks(): string {
+    return `${this.phase}|${this.mode}|${this.mazeId}|${this.winner}|${!!this.readyCheck}`
+  }
+
+  private stepHeld(dt: number): void {
+    ;[...this.held].forEach(([id, left]) => {
+      if (left > dt) return void this.held.set(id, left - dt)
+      this.remove(id)
+    })
+  }
+
+  private advance(dt: number): void {
+    this.stepHeld(dt)
     if (this.readyCheck) this.stepReadyCheck(dt)
     if (this.countdown > 0) {
       this.countdown = Math.max(0, this.countdown - dt)

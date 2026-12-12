@@ -1,10 +1,5 @@
-import type { GameMode, Input, Snapshot } from '../shared/types'
+import type { Session as LibSession, SessionState as LibSessionState } from '@micoli/p2p-game'
+import type { GameProtocol } from './protocol'
 
-export interface Session {
-  subscribe: (listener: (snapshot: Snapshot) => void) => () => void
-  sendInput: (input: Input) => void
-  start: () => void
-  accept: () => void
-  setMode: (mode: GameMode) => void
-  leave: () => void | Promise<void>
-}
+export type Session = LibSession<GameProtocol>
+export type SessionState = LibSessionState<GameProtocol['snapshot']>

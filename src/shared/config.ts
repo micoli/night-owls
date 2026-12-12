@@ -44,6 +44,8 @@ export const FLASH_BATTERY_COST = 0.5
 export const FLASH_COOLDOWN_SECONDS = 6
 
 export const MAX_PLAYERS = 8
+// Time given to the players to find the new host after a takeover or a resumed game.
+export const REJOIN_SECONDS = 60
 export const WIN_POINTS = 100
 export const FUSE_POINTS = 15
 export const CAPTURE_POINTS = 20

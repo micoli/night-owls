@@ -13,6 +13,8 @@ export interface Input {
   flash?: boolean
 }
 
+export type Action = { kind: 'start' } | { kind: 'accept' } | { kind: 'mode'; mode: GameMode }
+
 export interface Player {
   id: string
   name: string

@@ -4,6 +4,12 @@ import type { Noise, NoiseKind, Player } from './types'
 type Emitted = Noise & { sourceId: string }
 type Point = { x: number; y: number }
 
+export interface NoiseFieldSave {
+  noises: Emitted[]
+  cooldowns: [string, number][]
+  nextId: number
+}
+
 const blur = () => (Math.random() * 2 - 1) * NOISE_BLUR
 
 export class NoiseField {
@@ -25,6 +31,17 @@ export class NoiseField {
     })
     this.noises.forEach((noise) => (noise.age += dt))
     this.noises = this.noises.filter((noise) => noise.age < NOISE_LIFETIME_SECONDS)
+  }
+
+  save(): NoiseFieldSave {
+    return { noises: this.noises, cooldowns: [...this.cooldowns], nextId: this.nextId }
+  }
+
+  load({ noises, cooldowns, nextId }: NoiseFieldSave): void {
+    this.noises = noises
+    this.cooldowns.clear()
+    cooldowns.forEach(([key, left]) => this.cooldowns.set(key, left))
+    this.nextId = nextId
   }
 
   clear(): void {

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { onFlashlightToggle, onFlashPress, readKeyboard } from '../game/keyboard'
 import { GameRenderer } from '../game/renderer'
 import { isPushed, stickInput, type Stick } from '../game/stickInput'
-import type { Session } from '../net/session'
+import type { Session, SessionState } from '../net/session'
 import { canFlash } from '../shared/flash'
 import type { Snapshot } from '../shared/types'
 import { ConnectingNotice } from './ConnectingNotice'
@@ -19,6 +19,7 @@ import { Notices } from './Notices'
 import { QuitButton } from './QuitButton'
 import { ReadyCheck } from './ReadyCheck'
 import { ResultScreen } from './ResultScreen'
+import { SessionNotice } from './SessionNotice'
 import { StartButton } from './StartButton'
 import { TouchPad } from './TouchPad'
 import { useTouchDevice } from './useTouchDevice'
@@ -47,7 +48,8 @@ export const GameScreen = ({ session, code, active, daylight = false, shareable,
   const flashRef = useRef(false)
   const [flashlight, setFlashlight] = useState(false)
   const isTouch = useTouchDevice()
-  const [snapshot, setSnapshot] = useState<Snapshot | null>(null)
+  const [state, setState] = useState<SessionState | null>(null)
+  const snapshot = state?.snapshot ?? null
   activeRef.current = active
   const self = snapshot?.players.find((p) => p.id === snapshot.selfId)
   const role = self?.role ?? 'hider'
@@ -65,11 +67,13 @@ export const GameScreen = ({ session, code, active, daylight = false, shareable,
     let angle = 0
     let phase: Snapshot['phase'] | null = null
     const unsubscribe = session.subscribe((next) => {
-      angle = next.players.find((p) => p.id === next.selfId)?.angle ?? angle
-      if (next.phase === 'playing' && phase !== 'playing') switchFlashlight(false)
-      phase = next.phase
-      renderer.update(next)
-      setSnapshot(next)
+      setState(next)
+      const { snapshot } = next
+      if (!snapshot) return
+      angle = snapshot.players.find((p) => p.id === snapshot.selfId)?.angle ?? angle
+      if (snapshot.phase === 'playing' && phase !== 'playing') switchFlashlight(false)
+      phase = snapshot.phase
+      renderer.update(snapshot)
     })
     const stopToggle = onFlashlightToggle(() => {
       if (activeRef.current) toggleFlashlight()
@@ -108,7 +112,9 @@ export const GameScreen = ({ session, code, active, daylight = false, shareable,
       {exposure > 0 && <ExposureGauge exposure={exposure} />}
       {snapshot?.phase === 'playing' && self && <FlashOverlay player={self} />}
       <div className={`role-frame ${role}`} />
-      {snapshot ? <Notices snapshot={snapshot} /> : <ConnectingNotice code={code} />}
+      {snapshot && <Notices snapshot={snapshot} />}
+      {state?.error && <SessionNotice error={state.error} awaySince={state.awaySince} />}
+      {!snapshot && !state?.error && <ConnectingNotice code={code} />}
       {snapshot?.phase === 'playing' && <MazeName mazeId={snapshot.mazeId} />}
       <Hud snapshot={snapshot} code={code} shareable={shareable} />
       {isTouch && snapshot && (
@@ -120,25 +126,25 @@ export const GameScreen = ({ session, code, active, daylight = false, shareable,
           )}
         </>
       )}
-      {!snapshot && onHost && <GameNotFound code={code} onCreate={onHost} onBack={onQuit} />}
+      {!snapshot && !state?.error && onHost && <GameNotFound code={code} onCreate={onHost} onBack={onQuit} />}
       {snapshot?.readyCheck && (
-        <ReadyCheck {...snapshot.readyCheck} mode={snapshot.mode} onAccept={() => session.accept()} />
+        <ReadyCheck {...snapshot.readyCheck} mode={snapshot.mode} onAccept={() => session.act({ kind: 'accept' })} />
       )}
       {snapshot?.winner && !snapshot.readyCheck && (
         <ResultScreen
           snapshot={snapshot}
           winner={snapshot.winner}
-          onRestart={() => session.start()}
-          onMode={(mode) => session.setMode(mode)}
+          onRestart={() => session.act({ kind: 'start' })}
+          onMode={(mode) => session.act({ kind: 'mode', mode })}
         />
       )}
       {snapshot?.phase === 'lobby' && !snapshot.readyCheck && (
         <StartButton
           players={snapshot.roster.length}
           shareCode={shareable ? code : undefined}
-          onStart={() => session.start()}
+          onStart={() => session.act({ kind: 'start' })}
           mode={snapshot.mode}
-          onMode={(mode) => session.setMode(mode)}
+          onMode={(mode) => session.act({ kind: 'mode', mode })}
         />
       )}
     </section>

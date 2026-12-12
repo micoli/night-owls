@@ -1,22 +1,12 @@
-import type { GameMode, Input, Snapshot } from '../shared/types'
+import type {
+  Message as LibMessage,
+  Replica as LibReplica,
+  Transport as LibTransport,
+  TransportHandlers as LibTransportHandlers,
+} from '@micoli/p2p-game'
+import type { GameProtocol } from './protocol'
 
-export type Message =
-  | { type: 'host' }
-  | { type: 'join'; name: string }
-  | { type: 'input'; input: Input }
-  | { type: 'start' }
-  | { type: 'accept' }
-  | { type: 'mode'; mode: GameMode }
-  | { type: 'snapshot'; snapshot: Snapshot }
-
-export interface TransportHandlers {
-  message: (message: Message, from: string) => void
-  peerJoin: (peerId: string) => void
-  peerLeave: (peerId: string) => void
-}
-
-export interface Transport {
-  listen: (handlers: TransportHandlers) => void
-  send: (message: Message, target?: string) => void
-  leave: () => void | Promise<void>
-}
+export type Message = LibMessage<GameProtocol>
+export type Replica = LibReplica<GameProtocol>
+export type Transport = LibTransport<GameProtocol>
+export type TransportHandlers = LibTransportHandlers<GameProtocol>
