@@ -71,7 +71,7 @@ export const GameScreen = ({ session, code, active, daylight = false, shareable,
       const { snapshot } = next
       if (!snapshot) return
       angle = snapshot.players.find((p) => p.id === snapshot.selfId)?.angle ?? angle
-      if (snapshot.phase === 'playing' && phase !== 'playing') switchFlashlight(false)
+      if (snapshot.phase === 'playing' && phase !== 'playing') switchFlashlight(true)
       phase = snapshot.phase
       renderer.update(snapshot)
     })
